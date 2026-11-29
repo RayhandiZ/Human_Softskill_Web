@@ -104,9 +104,9 @@ Dibuat `npm run db:seed`, semuanya bersandi `umn12345`. Ganti sebelum dipakai su
 
 | Peran | Email |
 |---|---|
-| Mahasiswa | `rayhandi.zulmi@student.umn.ac.id` |
-| Dosen | `simon.petrus@lecturer.umn.ac.id` |
-| Admin | `admin@umn.ac.id` |
+| Mahasiswa | `student1@student.umn.ac.id` & `student2@student.umn.ac.id` |
+| Dosen | `dosen1@lecturer.umn.ac.id` |
+| Admin | `admin1@umn.ac.id` & `admin2@umn.ac.id`|
 | Super Admin | `super.admin@umn.ac.id` |
 
 ## Arsitektur
