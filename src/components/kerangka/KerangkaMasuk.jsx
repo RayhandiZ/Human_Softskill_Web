@@ -29,17 +29,30 @@ function JudulAplikasi({ className = '' }) {
   )
 }
 
-export default function KerangkaMasuk({ children }) {
+/**
+ * `tinggi`: kartunya lebih tinggi dari layar (formulir pendaftaran). Panel kiri dan foto latar lalu diam di layar selama kartu
+ * digulir; tanpa itu isi panel turun ke tengah halaman dan fotonya membesar setinggi kartu. overflow-clip, bukan
+ * overflow-hidden, karena yang kedua mematikan sticky.
+ */
+export default function KerangkaMasuk({ children, tinggi = false }) {
   const t = useTeks()
   return (
     // Selalu memakai warna mode gelap (kelas dark), apa pun tema perangkat: tulisannya putih di atas foto yang
     // diredupkan, jadi teks, kolom isian, dan kartu kacanya harus versi terang. isolate: latar (z-index -1) tetap
     // di belakang kedua panel. Lihat index.css › latar dan kartu kaca halaman masuk.
-    <div className="dark relative isolate grid min-h-screen overflow-hidden lg:grid-cols-[1.15fr_minmax(420px,540px)]">
-      <div aria-hidden="true" className="latar-masuk" />
+    <div
+      className={
+        'dark relative isolate grid min-h-screen lg:grid-cols-[1.15fr_minmax(420px,540px)] ' + (tinggi ? 'overflow-clip bg-[#04122a]' : 'overflow-hidden')
+      }
+    >
+      <div aria-hidden="true" className={'latar-masuk' + (tinggi ? ' latar-diam' : '')} />
 
       {/* --------------------------- panel kiri --------------------------- */}
-      <aside className="relative hidden px-12 pb-8 pt-12 text-white lg:flex lg:flex-col">
+      <aside
+        className={
+          'hidden px-12 pb-8 pt-12 text-white lg:flex lg:flex-col ' + (tinggi ? 'sticky top-0 lg:h-screen' : 'relative')
+        }
+      >
         {/* Panji kain berlapis tergantung di kait tepi atas panel; lihat PanjiPdp.jsx dan README.md › Gerak. */}
         <div className="-mt-12 mb-6 self-start">
           <PanjiPdp />
@@ -95,7 +108,7 @@ export default function KerangkaMasuk({ children }) {
         <JudulAplikasi className="mx-auto mt-8 hidden w-full max-w-[400px] lg:block" />
         {/* Di layar sempit kolom ini menempel ke atas; di layar lebar ia di tengah. animate-masuk, bukan
             animate-rise: fill both mematikan backdrop-filter kartu kaca di dalamnya (lihat index.css). */}
-        <div className="mx-auto w-full max-w-[440px] animate-masuk lg:my-auto">
+        <div className={'mx-auto w-full max-w-[440px] animate-masuk lg:my-auto' + (tinggi ? ' lg:pt-6' : '')}>
           {/* Di layar lebar logo PDP ada di panji panel kiri. */}
           <LogoVibe className="logo-foto block h-7 w-auto lg:hidden" />
           <JudulAplikasi className="mb-8 mt-20 lg:hidden" />

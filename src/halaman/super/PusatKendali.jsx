@@ -57,6 +57,7 @@ const IKON_LOG = {
   UBAH_PENILAIAN: IconDocument,
   UBAH_AKSES: IconUsers,
   TAMBAH_AKUN: IconUsers,
+  DAFTAR_AKUN: IconUsers,
   UBAH_AKUN: IconUsers,
   HAPUS_AKUN: IconHapus,
   UBAH_IZIN: IconCheckShield,

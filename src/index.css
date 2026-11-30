@@ -814,6 +814,11 @@ body {
   }
 }
 
+/* Kartu yang lebih tinggi dari layar (KerangkaMasuk › tinggi): fotonya setinggi layar, bukan setinggi halaman. */
+.latar-masuk.latar-diam {
+  position: fixed;
+}
+
 /* Bayangan huruf untuk tulisan yang berdiri langsung di atas foto (blok "Apa sih VIBE itu?", nama kampus, judul
    VIBE dan kutipannya). Diwariskan ke semua tulisan di dalamnya. Lapisan rapat 2px menegaskan tepi huruf,
    lapisan lebar 18px menggelapkan foto tepat di sekitar baris tanpa tampak seperti kotak. */
@@ -914,15 +919,21 @@ body {
   background: rgb(0 0 0 / 0.3);
 }
 /* Pesan galat di kartu bening (masuk, lupa sandi, atur sandi): alas merah 10% saja tembus ke foto, dan merah
-   --critical tema gelap hanya 3,20:1 di sana. Alasnya diberi dasar hitam 45% dan tulisannya merah muda. */
+   --critical tema gelap hanya 3,20:1 di sana. Alasnya diberi dasar hitam 45% dan tulisannya merah terang (30 Nov 2026 atas
+   permintaan; dulu merah muda #fca5a5). #ff8585 paling rendah 4,7:1; yang lebih tua, misalnya #f87171, tinggal 4,0:1. */
 .dark .kaca-masuk [role='alert'] {
   background:
     linear-gradient(color-mix(in srgb, var(--critical) 12%, transparent), color-mix(in srgb, var(--critical) 12%, transparent)),
     rgb(0 0 0 / 0.45);
-  color: #fca5a5;
+  color: #ff8585;
 }
 /* Abu-abu bawaan placeholder terlalu redup di atas kaca gelap; tetap lebih redup daripada isian. */
 .dark .kaca-masuk .field::placeholder {
+  color: rgb(255 255 255 / 0.6);
+}
+
+/* Kotak pilihan di formulir pendaftaran (PilihanTurun): teks "Pilih …" dan panahnya seterang placeholder di atas. */
+.dark .kaca-masuk .field .text-ink-3 {
   color: rgb(255 255 255 / 0.6);
 }
 

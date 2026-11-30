@@ -719,6 +719,13 @@ export function useStatusMuat() {
   return muat
 }
 
+/* Identitas pemilik sesi menurut jawaban /api/data. NIM atau NIP yang diganti Super Admin selagi halaman terbuka membuat
+   kunci profil di layar (kunciSesi) tidak lagi sama dengan yang dipasang di sini, jadi sesinya harus dibaca ulang. */
+let saatIdentitas = null
+export const aturSaatIdentitas = (fn) => {
+  saatIdentitas = fn
+}
+
 export async function muatDariServer() {
   const ke = ++urutMuat
   if (muat.keadaan !== 'siap') aturMuat('memuat')
@@ -741,6 +748,7 @@ export async function muatDariServer() {
     UNGGAHAN_DOSEN.splice(0, UNGGAHAN_DOSEN.length, ...(isi.unggahan ?? []))
     PERMINTAAN_SERTIFIKAT.splice(0, PERMINTAAN_SERTIFIKAT.length, ...(isi.sertifikat ?? []))
     pasangProfil(kunciAkun({ role: isi.peran, nim: isi.nim, nip: isi.nip }), isi.profil)
+    saatIdentitas?.({ nim: isi.nim, nip: isi.nip })
     // Sakelar yang ditutup Super Admin sejak halaman ini dimuat (misalnya sebelum masuk) ikut terpasang.
     if (isi.wewenang !== undefined) pasangWewenang(isi.wewenang)
     // Hanya dikirim untuk Super Admin (halaman Peran & Wewenang).
@@ -879,8 +887,8 @@ export const AKUN_LOKAL = []
 export const ALASAN_AKSES_MIN = 10
 
 /**
- * { akun: [{ id, email, peran: 'mahasiswa' | 'dosen' | 'admin' | 'superadmin', aktif, nama?, nip?, nim?, prodi?,
- * angkatan? }] }; nip untuk dosen, nim dan angkatan (label) untuk mahasiswa.
+ * { akun: [{ id, email, peran: 'mahasiswa' | 'dosen' | 'admin' | 'superadmin', aktif, nama?, nip?, jabatan?, nim?, prodi?,
+ * angkatan?, angkatanId?, kelas? }] }; nip dan jabatan untuk dosen, nim, angkatan (label), dan kelas untuk mahasiswa.
  */
 export async function muatAkses() {
   if (modeLokal()) return { akun: AKUN_LOKAL.map((a) => ({ ...a })) }
@@ -904,6 +912,34 @@ export const SANDI_AWAL_MIN = 8
 export async function tambahAkun(isi) {
   if (modeLokal()) throw new Error('Menambah akun hanya bisa saat terhubung ke basis data.')
   return kirim('/api/akses/tambah', { isi })
+}
+
+/**
+ * Mengubah data satu akun: `isi` = { id, alasan, dan hanya isian yang diubah }: mahasiswa nama, nim, email, prodi, angkatanId,
+ * kelas; dosen nama, nip, jabatan, email; admin email. Jawabannya { akun }. Lihat ubahDataAkun() di src/server/ubahAkun.js.
+ */
+export async function ubahDataAkun(isi) {
+  if (!modeLokal()) {
+    const hasil = await kirim('/api/akses/data', { isi })
+    // NIM, nama, dan email mahasiswa juga tampil di halaman lain. Datanya sudah tersimpan, jadi gagal memuat bukan galat.
+    await muatDariServer().catch(() => {})
+    return hasil
+  }
+  const { id, alasan, ...data } = isi
+  const a = AKUN_LOKAL.find((x) => x.id === id)
+  if (!a) throw new Error('Akun tidak ditemukan. Mungkin sudah dihapus.')
+  if (a.peran === 'superadmin') throw new Error('Akun Super Admin diatur langsung di basis data.')
+  if (String(alasan ?? '').trim().length < ALASAN_AKSES_MIN) throw new Error('Alasan wajib diisi, minimal 10 karakter.')
+  for (const [kunci, label] of [['nim', 'NIM'], ['nip', 'NIP']]) {
+    if (data[kunci] && AKUN_LOKAL.some((x) => x.id !== id && x[kunci] === data[kunci])) {
+      throw new Error(label + ' ' + data[kunci] + ' sudah terdaftar.')
+    }
+  }
+  if (data.email && AKUN_LOKAL.some((x) => x.id !== id && x.email === data.email)) {
+    throw new Error('Email ' + data.email + ' sudah dipakai akun lain.')
+  }
+  Object.assign(a, data)
+  return { akun: { ...a } }
 }
 
 /**
@@ -1000,7 +1036,7 @@ export const simpanKelas = (isi) => tulisMaster('/api/master/kelas', isi)
 
 /**
  * { aksi: 'tambah', email, sandi, nim, nama, prodi, angkatanId, kelas? } atau { aksi: 'ubah', nim, nama?, email?, prodi?,
- * angkatanId?, kelas?, alasan }; `kelas` nama kelas di prodinya, '' = tanpa kelas. NIM tidak bisa diubah.
+ * angkatanId?, kelas?, alasan }; `kelas` nama kelas di prodinya, '' = tanpa kelas. NIM diubah lewat ubahDataAkun.
  */
 export const simpanMahasiswa = (isi) => tulisMaster('/api/master/mahasiswa', isi)
 

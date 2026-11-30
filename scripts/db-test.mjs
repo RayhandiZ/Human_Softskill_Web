@@ -80,6 +80,8 @@ import * as tambahAkses from '../app/api/akses/tambah/route.js'
 import * as hapusAkses from '../app/api/akses/hapus/route.js'
 import * as izinAkses from '../app/api/akses/izin/route.js'
 import * as kelasAkses from '../app/api/akses/kelas/route.js'
+import * as dataAkses from '../app/api/akses/data/route.js'
+import * as daftarSendiri from '../app/api/daftar/route.js'
 import * as angkatanAkses from '../app/api/akses/angkatan/route.js'
 import * as masterAngkatan from '../app/api/master/angkatan/route.js'
 import * as masterProdi from '../app/api/master/prodi/route.js'
@@ -152,6 +154,8 @@ const PINTU = {
   '/api/akses/hapus': hapusAkses,
   '/api/akses/izin': izinAkses,
   '/api/akses/kelas': kelasAkses,
+  '/api/akses/data': dataAkses,
+  '/api/daftar': daftarSendiri,
   '/api/akses/angkatan': angkatanAkses,
   '/api/master/angkatan': masterAngkatan,
   '/api/master/prodi': masterProdi,
@@ -228,6 +232,8 @@ const logPeriodeUji = []
 const KUNCI_SYARAT = ['AMBANG_SERTIFIKAT', 'SYARAT_SERTIFIKAT', 'SYARAT_TAMBAHAN']
 let syaratAsli
 const logSyaratUji = []
+/* Bagian "ubah data akun": empat akun sementara, log, permintaan, dan usulan buatannya; semuanya dihapus lewat id. */
+const DATA_UJI = { idAkun: [], idLog: [], idPermintaan: [], idUsulan: [] }
 const syaratUji = [] // id syarat tambahan buatan uji; tandanya dihapus bersama bagian ini
 /* Bagian "hapus akun": tiga akun sementara tanpa data. NIM wajib angka, jadi berawalan 99999, bukan UJI. */
 const HAPUS_UJI = {
@@ -386,6 +392,39 @@ async function pulihkanPeriode() {
   if (logPeriodeUji.length) await db.logAktivitas.deleteMany({ where: { id: { in: logPeriodeUji } } })
 }
 
+/* Bagian "pendaftaran mahasiswa": akun uji.daftar.* dan log-nya, satu angkatan sementara, permintaan, dan usulan buatannya. */
+const DAFTAR_UJI = { angkatan: 'UJID' + SUF, idPermintaan: [], idUsulan: [] }
+async function bersihkanPendaftaran() {
+  await db.permintaanAdmin.deleteMany({ where: { id: { in: DAFTAR_UJI.idPermintaan } } })
+  await db.usulan.deleteMany({ where: { id: { in: DAFTAR_UJI.idUsulan } } })
+  await db.logAktivitas.deleteMany({ where: { target: { startsWith: 'akun uji.daftar.' } } })
+  const akun = await db.pengguna.findMany({ where: { email: { startsWith: 'uji.daftar.' } }, select: { id: true } })
+  const id = akun.map((a) => a.id)
+  await db.mahasiswa.deleteMany({ where: { penggunaId: { in: id } } })
+  await db.profil.deleteMany({ where: { penggunaId: { in: id } } })
+  await db.pengguna.deleteMany({ where: { id: { in: id } } })
+  await db.angkatan.deleteMany({ where: { id: DAFTAR_UJI.angkatan } })
+}
+
+async function bersihkanDataAkun() {
+  await db.permintaanAdmin.deleteMany({ where: { id: { in: DATA_UJI.idPermintaan } } })
+  await db.usulan.deleteMany({ where: { id: { in: DATA_UJI.idUsulan } } })
+  const log = await db.logAktivitas.findMany({ where: { aksi: { in: ['TAMBAH_AKUN', 'UBAH_AKUN', 'UBAH_IZIN'] } }, select: { id: true, target: true } })
+  const milikUji = log.filter((l) => /^akun uji\.data\./.test(l.target)).map((l) => l.id)
+  await db.logAktivitas.deleteMany({ where: { id: { in: [...milikUji, ...DATA_UJI.idLog] } } })
+  for (const id of DATA_UJI.idAkun) {
+    const m = await db.mahasiswa.findUnique({ where: { penggunaId: id } })
+    if (m) {
+      await db.nilai.deleteMany({ where: { mahasiswaId: m.id } })
+      await db.auditLog.deleteMany({ where: { mahasiswaId: m.id } })
+      await db.mahasiswa.delete({ where: { id: m.id } })
+    }
+    await db.dosen.deleteMany({ where: { penggunaId: id } })
+    await db.profil.deleteMany({ where: { penggunaId: id } })
+    await db.pengguna.deleteMany({ where: { id } })
+  }
+}
+
 /** Syarat sertifikat dikembalikan persis seperti sebelum uji, lalu versi dinaikkan supaya pemuat membacanya ulang. */
 async function pulihkanSyarat() {
   if (logSyaratUji.length) await db.logAktivitas.deleteMany({ where: { id: { in: logSyaratUji } } })
@@ -499,6 +538,8 @@ async function pulihkanMatriks() {
 }
 
 async function bersihkan() {
+  await bersihkanPendaftaran()
+  await bersihkanDataAkun()
   await pulihkanSyarat()
   await pulihkanMatriks()
   await pulihkanWewenang()
@@ -3611,7 +3652,382 @@ try {
   await logSyaratTerakhir()
   cek('syarat terjadwal bisa dihapus', hapusJadwal.status === 200 && JSON.stringify(susunanSyarat()) === JSON.stringify(awalSyarat))
 
-  garis('27. KELUAR')
+  /* ------------------------------ ubah data akun ------------------------------ */
+  garis('27. UBAH DATA AKUN (AKSES PENGGUNA)')
+  const ubahData = (pelaku, isi) => pelaku('/api/akses/data', { metode: 'POST', isi })
+  const ALASAN_DATA = 'Uji otomatis ubah data akun'
+  const surat = (nama, domain = 'student.umn.ac.id') => 'uji.data.' + nama + '.' + SUF + '@' + domain
+  const nimData = (n) => '9977' + SUF + n // 11 angka
+  const buatAkun = async (peran, isi) => {
+    const r = await sa('/api/akses/tambah', { metode: 'POST', isi: { ...isi, peran, sandi: 'umn12345' } })
+    if (r.isi.akun) DATA_UJI.idAkun.push(r.isi.akun.id)
+    return r.isi.akun
+  }
+  const isiMhsData = { prodi: prodi.nama, angkatanId: angkatan.id }
+  const mA = await buatAkun('mahasiswa', { ...isiMhsData, nama: 'Uji Data A', nim: nimData(1), email: surat('a') })
+  const mB = await buatAkun('mahasiswa', { ...isiMhsData, nama: 'Uji Data B', nim: nimData(2), email: surat('b') })
+  const dU = await buatAkun('dosen', {
+    nama: 'Uji Data Dosen', nip: 'UJIDATA' + SUF, jabatan: 'Dosen', prodi: prodi.nama, sumber: 'MK', semester: '1', email: surat('dosen', 'lecturer.umn.ac.id'),
+  })
+  const aU = await buatAkun('admin', { email: surat('admin', 'umn.ac.id') })
+  cek('akun uji dibuat; daftar membawa jabatan dan id angkatan', Boolean(mA && mB && aU) && dU?.jabatan === 'Dosen' && mA?.angkatanId === angkatan.id)
+  const logTambahData = await db.logAktivitas.findFirst({ where: { aksi: 'TAMBAH_AKUN', target: 'akun ' + surat('a') } })
+  cek('log TAMBAH_AKUN tidak memuat id angkatan', logTambahData && !('angkatanId' in logTambahData.rincian))
+
+  const dasarData = { id: mA.id, nama: 'Uji Data A Baru' }
+  cek('tanpa sesi ditolak 401', (await ubahData(tamu, dasarData)).status === 401)
+  cek('admin biasa ditolak 403', (await ubahData(admin, dasarData)).status === 403)
+  cek('dosen ditolak 403', (await ubahData(dosen, dasarData)).status === 403)
+  cek('mahasiswa ditolak 403', (await ubahData(mhs, dasarData)).status === 403)
+  const jumlahUbah = () => db.logAktivitas.count({ where: { aksi: 'UBAH_AKUN' } })
+  const ubahAwal = await jumlahUbah()
+  cek('id bukan angka ditolak 400', (await ubahData(sa, { ...dasarData, id: 'x' })).status === 400)
+  cek('akun yang tidak ada ditolak 404', (await ubahData(sa, { ...dasarData, id: 0 })).status === 404)
+  cek('akun Super Admin ditolak 403', (await ubahData(sa, { id: idSA, email: surat('sa', 'umn.ac.id') })).status === 403)
+  cek('nama kosong ditolak 400', (await ubahData(sa, { ...dasarData, nama: '   ' })).status === 400)
+  cek('NIM berhuruf ditolak 400', (await ubahData(sa, { id: mA.id, nim: '12A' })).status === 400)
+  cek('NIM terlalu panjang ditolak 400', (await ubahData(sa, { id: mA.id, nim: '1'.repeat(31) })).status === 400)
+  cek('email salah format ditolak 400', (await ubahData(sa, { id: mA.id, email: 'dosen.lecturer.umn.ac.id' })).status === 400)
+  cek('email terlalu panjang ditolak 400, bukan galat server', (await ubahData(sa, { id: mA.id, email: 'x'.repeat(110) + '@umn.ac.id' })).status === 400)
+  cek('NIM milik mahasiswa lain ditolak 409', (await ubahData(sa, { id: mA.id, nim: nimData(2) })).status === 409)
+  const emailKembar = await ubahData(sa, { id: mA.id, email: surat('b').toUpperCase() })
+  cek('email milik akun lain ditolak 409 walau beda huruf besar', emailKembar.status === 409 && /dipakai akun lain/.test(emailKembar.isi.galat ?? ''))
+  const nipKembar = await ubahData(sa, { id: dU.id, nip: (await db.dosen.findFirst({ where: { penggunaId: { not: dU.id } } })).nip })
+  cek('NIP milik dosen lain ditolak 409', nipKembar.status === 409 && /^NIP .+ sudah terdaftar/.test(nipKembar.isi.galat ?? ''), JSON.stringify(nipKembar.isi))
+  cek('prodi yang tidak ada ditolak 400', (await ubahData(sa, { id: mA.id, prodi: 'Tidak Ada' })).status === 400)
+  cek('kelas yang tidak ada ditolak 400', (await ubahData(sa, { id: mA.id, kelas: 'Tidak Ada' })).status === 400)
+  const tanpaUbah = await ubahData(sa, { id: mA.id, nama: 'Uji Data A', nim: nimData(1), email: surat('a') })
+  cek('isian yang sama tidak menulis log', tanpaUbah.status === 200 && (await jumlahUbah()) === ubahAwal)
+  cek(
+    'semua penolakan tidak mengubah apa pun',
+    JSON.stringify(await db.mahasiswa.findUnique({ where: { penggunaId: mA.id }, select: { nama: true, nim: true } })) ===
+      JSON.stringify({ nama: 'Uji Data A', nim: nimData(1) }),
+  )
+
+  // Mahasiswa bernilai: nama, NIM, dan email boleh; nilainya ikut karena tersambung lewat id.
+  const barisDataA = await db.mahasiswa.findUnique({ where: { penggunaId: mA.id } })
+  const komponenA1 = getKomponen('A1')[0].id
+  await db.nilai.create({ data: { mahasiswaId: barisDataA.id, komponenId: komponenA1, nilai: 88, penilaiId: idSA } })
+  cek(
+    'mahasiswa bernilai tidak bisa pindah angkatan (409)',
+    (await ubahData(sa, { id: mA.id, angkatanId: (await db.angkatan.findFirst({ where: { id: { not: angkatan.id }, status: 'AKTIF' } })).id })).status === 409,
+  )
+  const masukData = async (email) => {
+    const p = peramban()
+    const r = await p('/api/masuk', { metode: 'POST', isi: { email, password: 'umn12345' } })
+    return { p, status: r.status, akun: r.isi.akun }
+  }
+  const sesiA = await masukData(surat('a'))
+  const usulanA = await db.usulan.create({
+    data: { dosenId: (await db.dosen.findUnique({ where: { penggunaId: dU.id } })).id, cara: 'uji', status: 'DITOLAK', entri: { create: { nim: nimData(1), komponenId: komponenA1, nilai: 80 } } },
+  })
+  DATA_UJI.idUsulan.push(usulanA.id)
+  await db.resetSandi.create({ data: { penggunaId: mA.id, tokenHash: 'a'.repeat(58) + SUF, kedaluwarsa: new Date(Date.now() + 30 * 60 * 1000) } })
+  const permintaanA = await db.permintaanAdmin.create({
+    data: { aksi: 'SIMPAN_NILAI', isi: { sumber: 'MK', entri: [{ nim: nimData(1), komponenId: komponenA1, nilai: 70 }] }, diajukanOleh: aU.id },
+  })
+  DATA_UJI.idPermintaan.push(permintaanA.id)
+  const tertahan = await ubahData(sa, { id: mA.id, nim: nimData(3) })
+  cek(
+    'NIM yang masih ada di permintaan menunggu ditolak 409 dan menyebut permintaannya',
+    tertahan.status === 409 && (tertahan.isi.galat ?? '').includes('P-' + permintaanA.id),
+    JSON.stringify(tertahan.isi),
+  )
+  cek('isian lain tetap bisa diubah selama NIM-nya tidak, tanpa alasan', (await ubahData(sa, { id: mA.id, nama: 'Uji Data A Dua' })).status === 200)
+  cek('NIM baru yang disebut permintaan menunggu juga ditolak 409', (await ubahData(sa, { id: mB.id, nim: nimData(4) })).status === 200)
+  await db.permintaanAdmin.update({ where: { id: permintaanA.id }, data: { isi: { daftar: [{ nim: ' ' + nimData(5) + ' ', aspekId: 'A1' }] } } })
+  cek('…walau belum ada mahasiswa yang memakainya', (await ubahData(sa, { id: mB.id, nim: nimData(5) })).status === 409)
+  await db.permintaanAdmin.update({ where: { id: permintaanA.id }, data: { status: 'DITOLAK' } })
+  const usulanYatim = await db.usulan.create({
+    data: { dosenId: usulanA.dosenId, cara: 'uji', status: 'DITOLAK', entri: { create: { nim: nimData(6), komponenId: komponenA1, nilai: 80 } } },
+  })
+  DATA_UJI.idUsulan.push(usulanYatim.id)
+  cek('NIM yang tertinggal di usulan akun terhapus ditolak 409', (await ubahData(sa, { id: mB.id, nim: nimData(6) })).status === 409)
+
+  const gantiA = await ubahData(sa, { id: mA.id, nim: nimData(3), email: '  ' + surat('a.baru').toUpperCase() + ' ', nama: ' Uji Data A Tiga ' })
+  const sesudahA = await db.pengguna.findUnique({ where: { id: mA.id }, include: { mahasiswa: { include: { nilai: true } } } })
+  cek(
+    'super admin mengganti NIM, email, dan nama sekaligus; email disimpan huruf kecil',
+    gantiA.status === 200 && sesudahA.email === surat('a.baru') && sesudahA.mahasiswa.nim === nimData(3) && sesudahA.mahasiswa.nama === 'Uji Data A Tiga',
+    JSON.stringify(gantiA.isi),
+  )
+  cek('nilainya tetap miliknya', sesudahA.mahasiswa.id === barisDataA.id && sesudahA.mahasiswa.nilai.length === 1 && sesudahA.mahasiswa.nilai[0].nilai === 88)
+  cek('usulan nilai dosen ikut ke NIM baru', (await db.usulanEntri.count({ where: { usulanId: usulanA.id, nim: nimData(3) } })) === 1)
+  const logA = await db.logAktivitas.findFirst({ where: { aksi: 'UBAH_AKUN', target: 'akun ' + surat('a') }, orderBy: { id: 'desc' } })
+  cek(
+    'log UBAH_AKUN memuat hanya yang berubah, sebelum dan sesudah, dan id akun, tanpa alasan',
+    logA?.aktorId === idSA &&
+      !('alasan' in logA.rincian) &&
+      logA.rincian.penggunaId === mA.id &&
+      logA.rincian.peran === 'mahasiswa' &&
+      Object.keys(logA.rincian.sesudah).sort().join() === 'email,nama,nim' &&
+      logA.rincian.sebelum.nim === nimData(1) &&
+      logA.rincian.sesudah.nim === nimData(3),
+    JSON.stringify(logA?.rincian ?? null),
+  )
+  cek('sesi yang terbuka tetap jalan dan membaca NIM baru', (await sesiA.p('/api/data')).isi.nim === nimData(3))
+  // Email student yang sudah tidak dipakai akun mana pun ditawari mendaftar, tetapi NIM-nya sudah terpakai.
+  cek('masuk dengan email lama tidak bisa lagi', (await masukData(surat('a'))).status === 404)
+  const daftarLagi = await peramban()('/api/daftar', {
+    metode: 'POST',
+    isi: { email: surat('a'), nama: 'Uji Data A', nim: nimData(3), prodi: prodi.nama, angkatanId: angkatan.id, sandi: 'umn12345' },
+  })
+  cek('mendaftar lagi dengan email lama dan NIM yang sama ditolak', daftarLagi.status === 409 && /NIM .+ sudah terdaftar/.test(daftarLagi.isi.galat ?? ''), JSON.stringify(daftarLagi.isi))
+  const masukBaru = await masukData(surat('a.baru'))
+  cek('masuk dengan email baru dan sandi yang sama', masukBaru.status === 200 && masukBaru.akun?.mahasiswa?.nim === nimData(3))
+  const reset = await db.resetSandi.findFirst({ where: { penggunaId: mA.id } })
+  cek('tautan lupa kata sandi ke email lama dimatikan', reset.dipakai === null && reset.kedaluwarsa <= new Date())
+  cek('NIM lama bebas dipakai akun lain', (await ubahData(sa, { id: mB.id, nim: nimData(1) })).status === 200)
+  cek(
+    'usulan lama tidak berpindah ke pemakai NIM lama',
+    (await db.usulanEntri.count({ where: { nim: nimData(1) } })) === 0 && (await db.nilai.count({ where: { mahasiswa: { penggunaId: mB.id } } })) === 0,
+  )
+  const pindahProdi = await ubahData(sa, { id: mB.id, kelas: 'A' })
+  cek('kelas mahasiswa bisa diganti', pindahProdi.status === 200 && pindahProdi.isi.akun?.kelas === 'A', JSON.stringify(pindahProdi.isi))
+  const prodiDataLain = await db.programStudi.findFirst({ where: { id: { not: prodi.id }, kelas: { some: { nama: 'A' } } } })
+  const keProdiLain = await ubahData(sa, { id: mB.id, prodi: prodiDataLain.nama, kelas: 'A' })
+  const barisB = await db.mahasiswa.findUnique({ where: { penggunaId: mB.id }, include: { kelas: true } })
+  cek(
+    'mahasiswa tanpa nilai bisa pindah prodi; "A" di prodi baru adalah kelas prodi baru',
+    keProdiLain.status === 200 && barisB.prodiId === prodiDataLain.id && barisB.kelas?.prodiId === prodiDataLain.id,
+    JSON.stringify(keProdiLain.isi),
+  )
+  const balikProdi = await ubahData(sa, { id: mB.id, prodi: prodi.nama })
+  cek('pindah prodi tanpa menyebut kelas mengosongkan kelasnya', balikProdi.status === 200 && balikProdi.isi.akun?.kelas === null)
+
+  // Dosen: nilai yang pernah ia masukkan tetap atas namanya, kelasnya tidak ikut berubah.
+  const kelasDosenLama = JSON.stringify([dU.sumber, dU.semester, dU.prodi, dU.kelasDiampu])
+  const gantiD = await ubahData(sa, { id: dU.id, nama: 'Uji Data Dosen Baru', nip: 'UJIDATA2' + SUF, jabatan: 'Koordinator', email: surat('dosen.baru', 'lecturer.umn.ac.id'), nim: '123' })
+  const dBaru = gantiD.isi.akun
+  cek(
+    'super admin mengganti nama, NIP, jabatan, dan email dosen; kelasnya tetap',
+    gantiD.status === 200 &&
+      dBaru.nama === 'Uji Data Dosen Baru' && dBaru.nip === 'UJIDATA2' + SUF && dBaru.jabatan === 'Koordinator' && dBaru.email === surat('dosen.baru', 'lecturer.umn.ac.id') &&
+      JSON.stringify([dBaru.sumber, dBaru.semester, dBaru.prodi, dBaru.kelasDiampu]) === kelasDosenLama,
+    JSON.stringify(gantiD.isi),
+  )
+  cek('dosen masuk dengan email baru', (await masukData(surat('dosen.baru', 'lecturer.umn.ac.id'))).akun?.dosen?.nip === 'UJIDATA2' + SUF)
+
+  // Admin: hanya email. Lonceng mengikuti akunnya, bukan teks emailnya.
+  const emailAdminLama = surat('admin', 'umn.ac.id')
+  const emailAdminBaru = surat('admin.baru', 'umn.ac.id')
+  const catatIzin = async (email) => {
+    const l = await db.logAktivitas.create({ data: { aktorId: idSA, aksi: 'UBAH_IZIN', target: 'akun ' + email, rincian: { alasan: 'Uji lonceng' } } })
+    DATA_UJI.idLog.push(l.id)
+    return 'A-' + l.id
+  }
+  const izinLama = await catatIzin(emailAdminLama)
+  const sesiAdminU = (await masukData(emailAdminLama)).p
+  const lonceng = async (p) => ((await p('/api/notifikasi')).isi.baris ?? []).map((b) => b.id)
+  cek('lonceng admin memuat tindakan pada akunnya', (await lonceng(sesiAdminU)).includes(izinLama))
+  const gantiAdm = await ubahData(sa, { id: aU.id, email: emailAdminBaru, nama: 'Tidak Dipakai' })
+  cek('super admin mengganti email admin', gantiAdm.status === 200 && gantiAdm.isi.akun?.email === emailAdminBaru, JSON.stringify(gantiAdm.isi))
+  const logAdm = await db.logAktivitas.findFirst({ where: { aksi: 'UBAH_AKUN', target: 'akun ' + emailAdminLama } })
+  const izinBaru = await catatIzin(emailAdminBaru)
+  const isiLonceng = await lonceng(sesiAdminU)
+  cek('sesudah email diganti, lonceng tetap memuat yang lama', isiLonceng.includes(izinLama))
+  cek('…penggantian emailnya sendiri', isiLonceng.includes('A-' + logAdm.id))
+  cek('…dan yang baru', isiLonceng.includes(izinBaru))
+  const izinMenyusul = await catatIzin(emailAdminLama)
+  cek('log email lama sesudah diganti bukan miliknya lagi', !(await lonceng(sesiAdminU)).includes(izinMenyusul))
+  const aV = await buatAkun('admin', { email: emailAdminLama })
+  const izinV = await catatIzin(emailAdminLama)
+  const loncengV = await lonceng((await masukData(emailAdminLama)).p)
+  cek('admin baru yang memakai email bekas tidak membaca lonceng pemilik lamanya', Boolean(aV) && loncengV.includes(izinV) && !loncengV.includes(izinLama) && !loncengV.includes('A-' + logAdm.id))
+  const tukar1 = await ubahData(sa, { id: aV.id, email: surat('admin.tiga', 'umn.ac.id') })
+  const tukar2 = await ubahData(sa, { id: aU.id, email: emailAdminLama })
+  const isiTukar = await lonceng(sesiAdminU)
+  cek('email yang kembali ke pemilik pertama: miliknya tetap, milik admin lain tidak ikut', tukar1.status === 200 && tukar2.status === 200 && isiTukar.includes(izinLama) && isiTukar.includes(izinBaru) && !isiTukar.includes(izinV))
+
+  // Akses dicabut tidak menghalangi; Data Master memakai aturan yang sama tetapi tidak bisa mengganti NIM.
+  await db.pengguna.update({ where: { id: mB.id }, data: { aktif: false } })
+  const nonaktifDiubah = await ubahData(sa, { id: mB.id, nama: 'Uji Data B Nonaktif' })
+  cek('akun yang aksesnya dicabut bisa diubah datanya dan tetap dicabut', nonaktifDiubah.status === 200 && nonaktifDiubah.isi.akun?.aktif === false)
+  for (const [ket, alasan] of [['tanpa alasan', undefined], ['alasan pendek', 'pendek']]) {
+    const r = await sa('/api/master/mahasiswa', { metode: 'POST', isi: { aksi: 'ubah', nim: nimData(3), nama: 'Uji Data Master', alasan } })
+    cek('Data Master ' + ket + ' tetap ditolak 400', r.status === 400 && /Alasan wajib diisi/.test(r.isi.galat ?? ''), JSON.stringify(r.isi))
+  }
+  const lewatMaster = await sa('/api/master/mahasiswa', { metode: 'POST', isi: { aksi: 'ubah', nim: nimData(3), nama: 'Uji Data Master', nimBaru: '1', alasan: ALASAN_DATA } })
+  cek('Data Master mengubah nama tanpa mengganti NIM', lewatMaster.status === 200 && lewatMaster.isi.mahasiswa?.nim === nimData(3) && lewatMaster.isi.mahasiswa.nama === 'Uji Data Master', JSON.stringify(lewatMaster.isi))
+  const logMaster = await db.logAktivitas.findFirst({ where: { aksi: 'UBAH_AKUN', target: 'akun ' + surat('a.baru') }, orderBy: { id: 'desc' } })
+  cek('log dari Data Master tetap memuat alasannya', logMaster?.rincian?.alasan === ALASAN_DATA, JSON.stringify(logMaster?.rincian ?? null))
+
+  /* --------------------------- pendaftaran mahasiswa --------------------------- */
+  garis('28. PENDAFTARAN MAHASISWA')
+  {
+    const surat = (nama) => 'uji.daftar.' + nama + '.' + SUF + '@student.umn.ac.id'
+    const nim = (n) => '9966' + SUF + n // 11 angka
+    const SANDI = 'sandi-uji-daftar'
+    const isian = { email: surat('a'), nama: 'Uji Daftar A', nim: nim(1), prodi: prodi.nama, angkatanId: angkatan.id, sandi: SANDI }
+    const masuk = async (email, password, p = peramban()) => ({ ...(await p('/api/masuk', { metode: 'POST', isi: { email, password } })), p })
+    const daftar = async (ubah = {}, p = peramban()) => ({ ...(await p('/api/daftar', { metode: 'POST', isi: { ...isian, ...ubah } })), p })
+    const jumlah = async () => [await db.pengguna.count(), await db.mahasiswa.count(), await db.logAktivitas.count()].join('/')
+    cek('NIM uji 11 angka', /^\d{11}$/.test(nim(1)))
+    const BELUM = 'Akun ini belum terdaftar. Silakan daftar dulu.'
+    cek('data master memberi tahu layar bahwa pendaftaran dibuka', (await ambilMaster()).pendaftaran === true)
+
+    // Halaman masuk: hanya email student yang dijawab "belum terdaftar".
+    const awal = await jumlah()
+    for (const [ket, email, password] of [
+      ['tanpa kata sandi', surat('a'), ''],
+      ['dengan kata sandi', surat('a'), 'apa-saja-123'],
+      ['berhuruf besar dan berspasi', '  ' + surat('a').toUpperCase() + ' ', ''],
+    ]) {
+      const r = await masuk(email, password)
+      cek('email student belum terdaftar, ' + ket + ': 404 beserta peringatannya', r.status === 404 && r.isi.galat === BELUM && !r.isi.akun, JSON.stringify(r.isi))
+    }
+    const salahSandi = await masuk('dosen1@lecturer.umn.ac.id', 'salah-salah')
+    for (const email of [
+      'uji.daftar.x@lecturer.umn.ac.id',
+      'uji.daftar.x@umn.ac.id',
+      'uji.daftar.x@gmail.com',
+      'uji.daftar.x@student.umn.ac.id.contoh.com',
+      'uji.daftar.x@palsustudent.umn.ac.id',
+      'uji.daftar.x@sub.student.umn.ac.id',
+      'uji.daftar+1@student.umn.ac.id',
+    ]) {
+      const r = await masuk(email, 'apa-saja-123')
+      cek(email + ' dijawab sama dengan kata sandi salah', r.status === 401 && JSON.stringify(r.isi) === JSON.stringify(salahSandi.isi), r.status + ' ' + JSON.stringify(r.isi))
+      const tanpa = await masuk(email, '')
+      cek(email + ' tanpa kata sandi: 400, tidak disuruh mendaftar', tanpa.status === 400 && tanpa.isi.galat !== BELUM)
+    }
+    cek('email student terdaftar tanpa kata sandi: 400', (await masuk(EMAIL3, '')).status === 400)
+    cek('email student terdaftar dengan kata sandi salah: 401', (await masuk(EMAIL3, 'salah-salah')).status === 401)
+    cek('email kosong: 400', (await masuk('', '')).status === 400)
+
+    // Isian yang tidak sah ditolak tanpa menulis apa pun.
+    await db.angkatan.create({
+      data: { id: DAFTAR_UJI.angkatan, tahun: 2090, label: 'Uji D ' + SUF, periodeTahun: '2090/2091', periodeSemester: 'GANJIL' },
+    })
+    for (const [ket, ubah, status] of [
+      ['email lecturer', { email: 'uji.daftar.x@lecturer.umn.ac.id' }, 400],
+      ['email gmail', { email: 'uji.daftar.x@gmail.com' }, 400],
+      ['email mirip student', { email: 'uji.daftar.x@student.umn.ac.id.contoh.com' }, 400],
+      ['email bertanda plus', { email: 'uji.daftar+1@student.umn.ac.id' }, 400],
+      ['email terlalu panjang', { email: 'u'.repeat(110) + '@student.umn.ac.id' }, 400],
+      ['nama kosong', { nama: '   ' }, 400],
+      ['nama hanya angka', { nama: '12345' }, 400],
+      ['nama terlalu panjang', { nama: 'a'.repeat(192) }, 400],
+      ['NIM kurang dari 11 angka', { nim: '110843' }, 400],
+      ['NIM lebih dari 11 angka', { nim: nim(1) + '0' }, 400],
+      ['NIM berhuruf', { nim: 'UJI' + SUF + '00' }, 400],
+      ['tanpa prodi', { prodi: '' }, 400],
+      ['prodi yang tidak ada', { prodi: 'Tidak Ada' }, 400],
+      ['tanpa angkatan', { angkatanId: '' }, 400],
+      ['angkatan yang tidak ada', { angkatanId: 'XXXX' }, 400],
+      ['angkatan yang belum dimulai', { angkatanId: DAFTAR_UJI.angkatan }, 400],
+      ['angkatan yang sudah disahkan', { angkatanId: ANG_C }, 409],
+      ['kata sandi kurang dari 8 karakter', { sandi: 'pendek7' }, 400],
+      ['kata sandi lebih dari 72 byte', { sandi: 'é'.repeat(37) }, 400],
+      ['kata sandi bukan teks', { sandi: ['sandi-uji-daftar'] }, 400],
+      ['NIM milik mahasiswa lain', { nim: (await db.mahasiswa.findFirst({ where: { nim: { startsWith: '0000' } } })).nim }, 409],
+      ['email milik akun lain', { email: 'student1@student.umn.ac.id' }, 409],
+    ]) {
+      const r = await daftar(ubah)
+      cek(ket + ' ditolak ' + status, r.status === status && typeof r.isi.galat === 'string' && !r.isi.akun, r.status + ' ' + JSON.stringify(r.isi))
+    }
+    const permintaan = await db.permintaanAdmin.create({
+      data: { aksi: 'SIMPAN_NILAI', isi: { entri: [{ nim: nim(5), komponenId: 'A1-MK-T1', nilai: 90 }] }, diajukanOleh: idSA },
+    })
+    DAFTAR_UJI.idPermintaan.push(permintaan.id)
+    const usulan = await db.usulan.create({
+      data: { dosenId: (await db.dosen.findFirst()).id, cara: 'uji', status: 'DITOLAK', entri: { create: { nim: nim(6), komponenId: 'A1-MK-T1', nilai: 80 } } },
+    })
+    DAFTAR_UJI.idUsulan.push(usulan.id)
+    for (const n of [5, 6]) {
+      const r = await daftar({ nim: nim(n) })
+      cek('NIM yang masih disebut ' + (n === 5 ? 'permintaan' : 'usulan') + ' lain ditolak 409 tanpa rincian', r.status === 409 && !/P-\d|usulan/.test(r.isi.galat), JSON.stringify(r.isi))
+    }
+    cek('semua penolakan tidak membuat akun, mahasiswa, atau log', (await jumlah()) === awal, awal + ' → ' + (await jumlah()))
+
+    // Berhasil: langsung masuk, hanya sebagai mahasiswa, isian titipan diabaikan.
+    const a = await daftar({
+      email: '  ' + surat('a').toUpperCase() + ' ',
+      nama: '  Uji   Daftar  A ',
+      nim: ' ' + nim(1) + ' ',
+      peran: 'SUPER_ADMIN',
+      aktif: false,
+      kelolaMaster: true,
+      kelas: 'A',
+      id: 1,
+    })
+    const barisA = await db.pengguna.findUnique({ where: { email: surat('a') }, include: { mahasiswa: true, dosen: true } })
+    cek('mahasiswa mendaftar dan langsung masuk', a.status === 200 && a.isi.akun?.peran === 'student' && a.isi.akun.mahasiswa?.nim === nim(1), JSON.stringify(a.isi))
+    cek(
+      'isinya dirapikan dan tersimpan benar',
+      barisA?.mahasiswa?.nama === 'Uji Daftar A' && barisA.mahasiswa.nim === nim(1) && barisA.mahasiswa.prodiId === prodi.id && barisA.mahasiswa.angkatanId === angkatan.id,
+      JSON.stringify(barisA?.mahasiswa ?? null),
+    )
+    cek(
+      'peran, akses, izin, dan kelas titipan diabaikan',
+      barisA.peran === 'MAHASISWA' && barisA.aktif === true && barisA.kelolaMaster === false && barisA.mahasiswa.kelasId === null && barisA.dosen === null,
+    )
+    cek('kata sandi hanya tersimpan sebagai hash', barisA.passwordHash.startsWith('$2') && !barisA.passwordHash.includes(SANDI))
+    cek('jawabannya tidak memuat kata sandi atau hash', !JSON.stringify(a.isi).includes(SANDI) && !JSON.stringify(a.isi).includes('$2'))
+    const logA = await db.logAktivitas.findFirst({ where: { aksi: 'DAFTAR_AKUN', target: 'akun ' + surat('a') } })
+    cek(
+      'tercatat DAFTAR_AKUN atas nama akun itu sendiri, tanpa kata sandi',
+      logA?.aktorId === barisA.id && logA.rincian?.nim === nim(1) && logA.rincian.peran === 'mahasiswa' && !JSON.stringify(logA.rincian).includes(SANDI) && !('angkatanId' in logA.rincian),
+      JSON.stringify(logA?.rincian ?? null),
+    )
+    const dataA = (await a.p('/api/data')).isi
+    cek('ia hanya melihat dirinya sendiri, tanpa nilai', dataA.mahasiswa?.length === 1 && dataA.mahasiswa[0].nim === nim(1) && Object.keys(dataA.mahasiswa[0].nilai).length === 0)
+    cek('pintu admin dan Super Admin tertutup baginya (403)', (await a.p('/api/akses', { metode: 'POST' })).status === 403 && (await a.p('/api/nilai', { metode: 'POST', isi: {} })).status === 403)
+    cek('bisa masuk lagi dengan email dan kata sandinya', (await masuk(surat('a'), SANDI)).status === 200)
+    cek('kata sandi lain ditolak', (await masuk(surat('a'), SANDI + 'x')).status === 401)
+    const diDaftar = (await sa('/api/akses', { metode: 'POST' })).isi.akun?.find((x) => x.id === barisA.id)
+    cek('tampil di Akses Pengguna Super Admin', diDaftar?.peran === 'mahasiswa' && diDaftar.aktif === true && diDaftar.kelas === null)
+    cek('Super Admin bisa memperbaiki datanya lewat Ubah data', (await ubahData(sa, { id: barisA.id, nama: 'Uji Daftar A Baru' })).status === 200)
+    cek('admin bisa membaca DAFTAR_AKUN di Log Aktivitas', (await admin('/api/log', { metode: 'POST', isi: { jenis: 'aktivitas', aksi: 'DAFTAR_AKUN' } })).isi.baris?.some((b) => b.target === 'akun ' + surat('a')))
+    cek('email yang sama tidak bisa mendaftar dua kali (409)', (await daftar({ nim: nim(2) })).status === 409)
+    cek('NIM yang sama tidak bisa mendaftar dua kali (409)', (await daftar({ email: surat('b') })).status === 409)
+    const serentak = await Promise.all([daftar({ email: surat('c'), nim: nim(3) }), daftar({ email: surat('d'), nim: nim(3) })])
+    cek('dua pendaftaran serentak dengan NIM sama: satu berhasil, satu 409', serentak.map((r) => r.status).sort().join() === '200,409', serentak.map((r) => r.status).join())
+
+    // Akses yang dicabut Super Admin tidak bisa diakali dengan mendaftar lagi.
+    await db.pengguna.update({ where: { id: barisA.id }, data: { aktif: false } })
+    cek('akses dicabut: sesinya berakhir', (await a.p('/api/data')).status === 401)
+    cek('akses dicabut: masuk ditolak 403', (await masuk(surat('a'), SANDI)).status === 403)
+    const tanpaSandi = await masuk(surat('a'), '')
+    cek('akses dicabut: tidak disuruh mendaftar', tanpaSandi.status === 400 && tanpaSandi.isi.galat !== BELUM)
+    cek('akses dicabut: mendaftar ulang ditolak 409', (await daftar({ nim: nim(2) })).status === 409)
+
+    // Produksi: tertutup kecuali dibuka dengan sengaja.
+    const envLama = { NODE_ENV: process.env.NODE_ENV, PENDAFTARAN_MAHASISWA: process.env.PENDAFTARAN_MAHASISWA }
+    try {
+      process.env.NODE_ENV = 'production'
+      delete process.env.PENDAFTARAN_MAHASISWA
+      cek('produksi: pendaftaran ditutup (403)', (await daftar({ email: surat('e'), nim: nim(4) })).status === 403)
+      const tertutup = await masuk(surat('e'), 'apa-saja-123')
+      cek('produksi: email student dijawab sama dengan kata sandi salah', tertutup.status === 401 && JSON.stringify(tertutup.isi) === JSON.stringify(salahSandi.isi))
+      cek('produksi: layar diberi tahu bahwa pendaftaran ditutup', (await ambilMaster()).pendaftaran === false)
+      process.env.PENDAFTARAN_MAHASISWA = 'ya'
+      cek('produksi: hanya nilai "buka" yang membuka', (await daftar({ email: surat('e'), nim: nim(4) })).status === 403)
+      process.env.PENDAFTARAN_MAHASISWA = 'buka'
+      cek('produksi: dibuka dengan PENDAFTARAN_MAHASISWA=buka', (await masuk(surat('e'), '')).isi.galat === BELUM && (await daftar({ email: surat('e'), nim: nim(4) })).status === 200)
+    } finally {
+      for (const [k, v] of Object.entries(envLama)) {
+        if (v === undefined) delete process.env[k]
+        else process.env[k] = v
+      }
+    }
+
+    // Batas per alamat jaringan.
+    const dari = (ip) =>
+      daftarSendiri.POST(
+        new Request('http://localhost/api/daftar', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
+          body: JSON.stringify({ ...isian, email: surat('f'), nim: nim(7), prodi: 'Tidak Ada' }),
+        }),
+      )
+    const status = []
+    for (let i = 0; i < 31; i++) status.push((await dari('203.0.113.9, 10.0.0.1')).status)
+    cek('lebih dari 30 per menit dari satu jaringan ditolak 429', status.slice(0, 30).every((s) => s === 400) && status[30] === 429, status.join())
+    cek('jaringan lain tidak ikut terblokir', (await dari('203.0.113.10')).status === 400)
+  }
+
+  garis('29. KELUAR')
   await sa('/api/keluar', { metode: 'POST' })
   await mhs('/api/keluar', { metode: 'POST' })
   cek('setelah keluar, sesi tidak berlaku', (await mhs('/api/sesi')).status === 401)

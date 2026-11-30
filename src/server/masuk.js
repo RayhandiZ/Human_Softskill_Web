@@ -3,6 +3,8 @@ import { db } from './db.js'
 import { turunkanSemesterAktif } from '../lib/data.js'
 import { siapkanPeriode } from './kurikulum.js'
 import { punyaIzinMaster } from './api.js'
+import { pendaftaranBuka } from './daftar.js'
+import { emailStudent } from '../lib/daftar.js'
 
 const HASH_PENGGANTI = bcrypt.hashSync('bukan-kata-sandi-siapa-pun', 10)
 
@@ -32,9 +34,14 @@ const kelasDiampu = (d) =>
 export async function periksaMasuk({ email, password } = {}) {
   const alamat = String(email ?? '').trim().toLowerCase()
   const sandi = String(password ?? '')
-  if (!alamat || !sandi) throw new GalatMasuk('Email dan kata sandi wajib diisi.', 400)
+  // Mahasiswa yang belum punya akun belum punya kata sandi, jadi email student diperiksa lebih dulu. Hanya email student
+  // yang dijawab "belum terdaftar": email dosen dan admin tetap dijawab sama, terdaftar atau tidak.
+  const bisaDaftar = pendaftaranBuka() && emailStudent(alamat)
+  if (!alamat || (!sandi && !bisaDaftar)) throw new GalatMasuk('Email dan kata sandi wajib diisi.', 400)
 
   const akun = await db.pengguna.findUnique({ where: { email: alamat }, include: SERTA })
+  if (!akun && bisaDaftar) throw new GalatMasuk('Akun ini belum terdaftar. Silakan daftar dulu.', 404)
+  if (!sandi) throw new GalatMasuk('Email dan kata sandi wajib diisi.', 400)
 
   const cocok = await bcrypt.compare(sandi, akun?.passwordHash ?? HASH_PENGGANTI)
   if (!akun || !cocok) throw new GalatMasuk('Email atau kata sandi salah.', 401)

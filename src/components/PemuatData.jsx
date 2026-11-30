@@ -5,11 +5,11 @@ import { useAuth } from '../lib/auth'
 import { useTeks } from '../lib/bahasa'
 import { aturSaatSesiHabis } from '../lib/kirim'
 import { modeLokal } from '../lib/modeData'
-import { kosongkanDataServer, muatDariServer, useStatusMuat } from '../lib/store'
+import { aturSaatIdentitas, kosongkanDataServer, muatDariServer, useStatusMuat } from '../lib/store'
 import { IconAlert, IconLogo, IconRefresh } from './Icons'
 
 export default function PemuatData({ children }) {
-  const { user, siap, logout } = useAuth()
+  const { user, siap, logout, segarkanSesi } = useAuth()
   const status = useStatusMuat()
   const t = useTeks()
   const akun = user ? user.role + ':' + (user.nim ?? user.nip ?? user.email) : null
@@ -18,6 +18,13 @@ export default function PemuatData({ children }) {
     aturSaatSesiHabis(logout)
     return () => aturSaatSesiHabis(null)
   }, [logout])
+
+  useEffect(() => {
+    aturSaatIdentitas(({ nim, nip }) => {
+      if ((user?.nim && nim && user.nim !== nim) || (user?.nip && nip && user.nip !== nip)) segarkanSesi()
+    })
+    return () => aturSaatIdentitas(null)
+  }, [user, segarkanSesi])
 
   useEffect(() => {
     if (modeLokal() || !siap) return

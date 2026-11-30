@@ -2,6 +2,9 @@ import { GalatApi } from './api.js'
 import { susunPesanAsisten } from './asistenKonteks.js'
 import { akunDariId } from './masuk.js'
 import { muatData } from './muat.js'
+import { buatPembatas } from './pembatas.js'
+
+export { buatPembatas } // dipakai scripts/asisten
 
 /* --------------------------------------------------------------------------
    Asisten VIBE (POST /api/asisten), untuk mahasiswa dan dosen.
@@ -68,26 +71,7 @@ export function rapikanPercakapan(pesan) {
   return hasil
 }
 
-/**
- * Pembatas per akun di memori server: paling banyak `perMenit` pertanyaan per 60 detik dan `perHari` per 24 jam.
- * Mengembalikan fungsi `(id) => null | 'menit' | 'hari'`; null berarti boleh dan dicatat. Batas ini per proses server;
- * batas belanja kunci di CosmosIn tetap penjaga terakhirnya.
- */
-export function buatPembatas({ perMenit, perHari }, jam = () => Date.now()) {
-  const jejak = new Map()
-  return (id) => {
-    const kini = jam()
-    const daftar = (jejak.get(id) ?? []).filter((w) => kini - w < 86_400_000)
-    jejak.set(id, daftar)
-    if (daftar.length >= perHari) return 'hari'
-    if (daftar.filter((w) => kini - w < 60_000).length >= perMenit) return 'menit'
-    daftar.push(kini)
-    // Bersih-bersih sesekali supaya akun yang sudah lama tidak bertanya tidak menumpuk.
-    if (jejak.size > 5000) for (const [k, v] of jejak) if (!v.length || kini - v[v.length - 1] >= 86_400_000) jejak.delete(k)
-    return null
-  }
-}
-
+// Per akun; batas belanja kunci di CosmosIn tetap penjaga terakhirnya.
 const izinkan = buatPembatas(BATAS_ASISTEN)
 
 /**

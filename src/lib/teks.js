@@ -42,8 +42,31 @@ export const EN = {
   'Tiga area pengembangan, sepuluh aspek CPMK, dinilai lewat PDP, mata kuliah humaniora, dan program kampus sepanjang Semester 1 sampai 3.':
     'Three development areas and ten CPMK aspects, graded through PDP, humanities courses, and campus programmes across Semesters 1 to 3.',
   'Masuk ke dashboard': 'Sign in to the dashboard',
-  'Masuk menggunakan akun SSO kampus.':
-    'Sign in using your UMN SSO account.',
+  'Masuk menggunakan akun kampus': 'Sign in using your campus account',
+  /* Pendaftaran mahasiswa di halaman masuk (30 Nov 2026): FormDaftar.jsx, src/lib/daftar.js, src/server/daftar.js, dan label
+     DAFTAR_AKUN di Log Aktivitas. */
+  'Belum memiliki akun? Daftar': 'Don’t have an account? Register',
+  'Akun ini belum terdaftar. Silakan daftar dulu.': 'Account not registered. Please register first.',
+  'Daftar akun mahasiswa': 'Create a student account',
+  'Lengkapi data berikut untuk membuat akun.': 'Fill in the details below to create an account.',
+  'Hanya bisa memakai email student, yang berakhiran @student.umn.ac.id.':
+    'Only a student email works, one that ends with @student.umn.ac.id.',
+  '{n} angka, termasuk nol di depan.': '{n} digits, including the leading zeros.',
+  'Minimal {n} karakter.': 'At least {n} characters.',
+  'Ulangi kata sandi': 'Repeat the password',
+  'Daftar dan masuk': 'Create account and sign in',
+  'Mendaftarkan…': 'Creating the account…',
+  'Gagal mendaftar. Coba lagi.': 'Registration failed. Try again.',
+  'Pendaftaran hanya bisa memakai email student (@student.umn.ac.id).': 'Registration only works with a student email (@student.umn.ac.id).',
+  'Nama lengkap wajib diisi.': 'Full name is required.',
+  'Nama lengkap minimal 3 huruf.': 'The full name needs at least 3 letters.',
+  'NIM harus 11 angka, termasuk nol di depan.': 'The student ID (NIM) must be 11 digits, including the leading zeros.',
+  'Kata sandi minimal 8 karakter.': 'The password must be at least 8 characters.',
+  'Kata sandi terlalu panjang (paling banyak 72 karakter).': 'The password is too long (72 characters at most).',
+  'Pendaftaran sedang ditutup. Hubungi Admin.': 'Registration is closed. Contact the admin.',
+  'Terlalu banyak pendaftaran dari jaringan ini. Coba lagi sebentar lagi.': 'Too many registrations from this network. Try again shortly.',
+  'NIM ini belum bisa didaftarkan sendiri. Hubungi Admin.': 'This student ID (NIM) cannot be self-registered yet. Contact the admin.',
+  'Daftar akun sendiri': 'Self-registered account',
   'Ayo semangat mencari human skill kamu.': 'Come on, let’s discover your human skills.',
   'Kata sandi': 'Password',
   'Lupa kata sandi?': 'Forgot password?',
@@ -2309,7 +2332,7 @@ export const EN = {
   'Mahasiswa dan dosen tersambung ke prodi lewat basis data, jadi nama baru langsung terpakai di semua halaman.': 'Students and lecturers are linked to the programme in the database, so a new name applies on every page right away.',
   'Mahasiswa ini sudah punya nilai, jadi prodi dan angkatannya tidak bisa diubah.': 'This student already has scores, so their programme and cohort cannot be changed.',
   'Menampilkan {n} dari {total}. Persempit pencarian untuk menemukan mahasiswa lain.': 'Showing {n} of {total}. Narrow the search to find other students.',
-  'Menghapus data master tidak bisa dari sini. NIM tidak bisa diubah karena riwayat usulan nilai dosen menyambung lewat NIM; bila NIM salah, minta Super Admin menghapus akunnya selama belum punya data, lalu tambahkan lagi.': 'Master data cannot be deleted here. Student IDs cannot be changed because lecturer score proposals are linked by Student ID; if one is wrong, ask the Super Admin to delete the account while it has no data, then add it again.',
+  'Menghapus data master tidak bisa dari sini. NIM mahasiswa diubah dari Akses Pengguna, tombol Ubah data.': 'Master data cannot be deleted here. A student NIM is changed from User Access, with the Edit details button.',
   'Nama fakultas': 'Faculty name',
   'Nama program studi': 'Study programme name',
   'Prodi dan angkatan hanya bisa diubah selama mahasiswanya belum punya nilai, pengumpulan, atau usulan nilai. Kelas di prodinya bisa dipindah kapan saja.':
@@ -2322,6 +2345,16 @@ export const EN = {
   'Simpan fakultas': 'Save faculty',
   'Simpan mahasiswa': 'Save student',
   'Simpan perubahan': 'Save changes',
+  // Ubah data di Akses Pengguna (PanelData, src/server/ubahAkun.js).
+  'Ubah data': 'Edit details',
+  'Perubahannya langsung berlaku. Nilai, riwayat, dan kata sandi akun ini tetap.':
+    "Changes take effect immediately. This account's scores, history, and password stay the same.",
+  'Akun admin tidak menyimpan nama, jadi yang bisa diubah hanya emailnya.':
+    'Admin accounts do not store a name, so only the email can be changed.',
+  'NIM baru dipakai di transkrip, sertifikat, dan rekap nilai. Unduh ulang templat Excel, karena berkas lama masih memuat NIM {nim}.':
+    'The new NIM is used on the transcript, certificate, and score sheets. Download the Excel template again, because old files still contain NIM {nim}.',
+  'Sesudah disimpan, akun ini masuk dengan email baru dan kata sandi yang sama. Tautan lupa kata sandi yang belum dipakai tidak berlaku lagi.':
+    'Once saved, this account signs in with the new email and the same password. Unused password reset links stop working.',
   'Simpan program studi': 'Save study programme',
   'Tahun masuk': 'Intake year',
   'Tambah angkatan': 'Add cohort',
@@ -2647,6 +2680,8 @@ export const EN = {
   'Kelas hanya bisa diatur untuk akun dosen.': 'A class can only be set for lecturer accounts.',
   'Peran tidak valid. Akun Super Admin hanya dibuat langsung di basis data.': 'Invalid role. Super Admin accounts are only created directly in the database.',
   'Format email tidak valid.': 'Invalid email format.',
+  'Email terlalu panjang.': 'The email is too long.',
+  'NIM terlalu panjang.': 'The NIM is too long.',
   'Email, NIM, atau NIP itu sudah terdaftar.': 'That email, NIM, or NIP is already registered.',
   'Akun tidak ditemukan. Mungkin sudah dihapus.': 'Account not found. It may already have been deleted.',
   'Akun sendiri tidak bisa dihapus.': 'You cannot delete your own account.',
@@ -2837,6 +2872,7 @@ export const POLA_EN = [
   [/^Angkatan (.+) masih di Semester 1–3, jadi sudah terlihat tanpa dibuka\.$/, 'Cohort $1 is still in Semester 1–3, so it is already visible without being opened.'],
   [/^Angkatan (.+) sudah lewat Semester 3, jadi sudah tersembunyi tanpa dinonaktifkan\.$/, 'Cohort $1 is past Semester 3, so it is already hidden without being disabled.'],
   [/^Angkatan (.+) tidak bisa diakses akun ini: belum dibuka atau dinonaktifkan Super Admin\. Minta Super Admin mengatur akses angkatannya di Akses Pengguna\.$/, 'Cohort $1 cannot be accessed by this account: the Super Admin has not opened it or has disabled it. Ask the Super Admin to adjust its cohort access in User Access.'],
+  [/^Angkatan (.+) belum dimulai\.$/, 'Cohort $1 has not started yet.'],
   [/^Angkatan (.+) sudah dikunci, jadi tidak bisa menerima mahasiswa baru\.$/, 'Cohort $1 is already ratified, so it cannot accept new students.'],
   [/^Angkatan (.+) sudah dikunci, jadi tidak bisa menerima mahasiswa\.$/, 'Cohort $1 is already ratified, so it cannot accept students.'],
   [/^Angkatan (.+) sudah dikunci, jadi mahasiswanya tidak bisa dipindah\.$/, 'Cohort $1 is already ratified, so its students cannot be moved.'],
@@ -2851,6 +2887,8 @@ export const POLA_EN = [
   [/^Angkatan (.+) baru di semester (\d+) dari (\d+)\. Penguncian baru bisa dilakukan setelah semester (\d+) berakhir\.$/, 'Cohort $1 is only in semester $2 of $3. It can be ratified after semester $4 ends.'],
   [/^(NIM|NIP|Email) (.+) sudah terdaftar\.$/, '$1 $2 is already registered.'],
   [/^Email (.+) sudah dipakai akun lain\.$/, 'Email $1 is already used by another account.'],
+  [/^NIM (\d+) masih tercatat di usulan nilai milik akun yang sudah dihapus, jadi tidak bisa dipakai\.$/, 'NIM $1 is still recorded in score proposals of a deleted account, so it cannot be used.'],
+  [/^NIM belum bisa diganti karena masih dipakai permintaan (.+) yang menunggu keputusan\. Putuskan dulu permintaannya, lalu ulangi\.$/, 'The NIM cannot be changed yet because it is used by pending request $1. Decide on the request first, then try again.'],
   [/^Sandi awal minimal (\d+) karakter\.$/, 'The initial password must be at least $1 characters.'],
   [/^Akun ini tidak bisa dihapus karena masih punya (.+)\. Biarkan aksesnya tetap dicabut supaya datanya utuh\.$/, 'This account cannot be deleted because it still has $1. Keep its access revoked so the data stays intact.'],
   [/^Prodi dan angkatan hanya bisa diubah selama mahasiswa ini belum punya data penilaian, sedangkan ia sudah punya (.+)\.$/, 'The study program and cohort can only be changed while this student has no assessment data, but this student already has $1.'],

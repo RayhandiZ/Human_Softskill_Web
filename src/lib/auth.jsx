@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { modeLokal } from './modeData.js'
+import { PENDAFTARAN, emailStudent } from './daftar'
 
 const STORAGE_KEY = 'sk5c.session'
 
@@ -118,6 +119,23 @@ function sesiDari(akun) {
   }
 }
 
+/** POST ke pintu yang menjawab akun pemilik sesi. */
+async function mintaSesi(alamat, isian, pesanGagal) {
+  let jawaban
+  try {
+    jawaban = await fetch(alamat, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(isian),
+    })
+  } catch {
+    throw new Error('Server tidak bisa dihubungi. Periksa koneksi, lalu coba lagi.')
+  }
+  const isi = await jawaban.json().catch(() => ({}))
+  if (jawaban.ok && isi.akun) return isi.akun
+  throw new Error(isi.galat ?? pesanGagal)
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [siap, setSiap] = useState(false)
@@ -166,24 +184,31 @@ export function AuthProvider({ children }) {
   }, [user, siap])
 
   const login = useCallback(async ({ email, password }) => {
-    if (!email.trim() || !password) throw new Error('Email dan kata sandi wajib diisi.')
-
-    let jawaban
-    try {
-      jawaban = await fetch('/api/masuk', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      })
-    } catch {
-      throw new Error('Server tidak bisa dihubungi. Periksa koneksi, lalu coba lagi.')
+    // Email student boleh tanpa kata sandi: yang belum terdaftar diberi tahu supaya mendaftar dulu.
+    if (!email.trim() || (!password && !(PENDAFTARAN.buka && emailStudent(email)))) {
+      throw new Error('Email dan kata sandi wajib diisi.')
     }
-    const isi = await jawaban.json().catch(() => ({}))
-    if (!jawaban.ok || !isi.akun) throw new Error(isi.galat ?? 'Gagal masuk. Coba lagi.')
-
-    const next = sesiDari(isi.akun)
+    const next = sesiDari(await mintaSesi('/api/masuk', { email, password }, 'Gagal masuk. Coba lagi.'))
     setUser(next)
     return next
+  }, [])
+
+  /* Mahasiswa mendaftar sendiri (src/server/daftar.js); berhasil berarti langsung masuk. */
+  const daftar = useCallback(async (isian) => {
+    const next = sesiDari(await mintaSesi('/api/daftar', isian, 'Gagal mendaftar. Coba lagi.'))
+    setUser(next)
+    return next
+  }, [])
+
+  /* Dipanggil saat NIM atau NIP akun ini ternyata sudah diganti Super Admin (PemuatData); gagal berarti sesi lama dipakai. */
+  const segarkanSesi = useCallback(async () => {
+    if (modeLokal()) return
+    try {
+      const jawaban = await fetch('/api/sesi')
+      const isi = await jawaban.json()
+      if (jawaban.ok && isi.akun) setUser(sesiDari(isi.akun))
+    } catch {
+    }
   }, [])
 
   const logout = useCallback(() => {
@@ -192,8 +217,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, siap, login, logout, admin: user?.superAdmin ? SUPER_ADMIN_PROFILE : ADMIN_PROFILE }),
-    [user, siap, login, logout],
+    () => ({ user, siap, login, daftar, logout, segarkanSesi, admin: user?.superAdmin ? SUPER_ADMIN_PROFILE : ADMIN_PROFILE }),
+    [user, siap, login, daftar, logout, segarkanSesi],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

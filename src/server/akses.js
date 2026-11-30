@@ -9,14 +9,14 @@ import bcrypt from 'bcryptjs';
 // Super Admin › Akses Pengguna. Akun nonaktif sudah ditolak penggunaDari() di api.js dan periksaMasuk() di
 // masuk.js. Mencabut akses tidak menyentuh data: nilai dan riwayat mahasiswa tetap ada dan tetap terlihat admin.
 
-const PERAN = {
+export const PERAN = {
   MAHASISWA: "mahasiswa",
   DOSEN: "dosen",
   ADMIN: "admin",
   SUPER_ADMIN: "superadmin",
 };
 export const ALASAN_MIN = 10;
-const SERTA = {
+export const SERTA = {
   dosen: {
     include: {
       prodi: true,
@@ -45,7 +45,8 @@ const kelasDosen = (d) => ({
   kelasDiampu: d.kelas.map((k) => ({ id: k.kelasId, prodi: k.kelas.prodi.nama, nama: k.kelas.nama })).sort(urutKelas),
 });
 
-function susunAkun(p) {
+/** Satu akun dalam bentuk yang dibaca Akses Pengguna; dipakai juga ubahAkun.js. */
+export function susunAkun(p) {
   return {
     id: p.id,
     email: p.email,
@@ -63,7 +64,7 @@ function susunAkun(p) {
         }
       : {}),
     ...(p.dosen
-      ? { nama: p.dosen.nama, nip: p.dosen.nip, prodi: p.dosen.prodi.nama, ...kelasDosen(p.dosen) }
+      ? { nama: p.dosen.nama, nip: p.dosen.nip, jabatan: p.dosen.jabatan, prodi: p.dosen.prodi.nama, ...kelasDosen(p.dosen) }
       : {}),
     ...(p.mahasiswa
       ? {
@@ -71,6 +72,7 @@ function susunAkun(p) {
           nim: p.mahasiswa.nim,
           prodi: p.mahasiswa.prodi.nama,
           angkatan: p.mahasiswa.angkatan.label,
+          angkatanId: p.mahasiswa.angkatanId,
           // Nama kelas di prodinya ('A'), atau null bila belum dimasukkan ke kelas.
           kelas: p.mahasiswa.kelas?.nama ?? null,
         }
@@ -270,12 +272,33 @@ const SUMBER_DOSEN = ['PDP', 'MK'] // Engagement diinput Kemahasiswaan, bukan do
 const SANDI_MIN = 8
 export const PANJANG_MAKS = 191 // batas kolom String Prisma di MySQL (VARCHAR 191)
 
+// Sasaran log berbentuk 'akun <email>' dan 'mahasiswa <NIM>', dan kolomnya VARCHAR(120) (LogAktivitas.target). Yang lebih
+// panjang dari ini membuat setiap tindakan pada akun itu gagal dicatat.
+const EMAIL_MAKS = 115
+const NIM_MAKS = 30
+
 /** Teks isian yang wajib ada, sudah dirapikan. Dipakai juga src/server/dataMaster.js. */
 export function wajib(nilai, label) {
   const teks = String(nilai ?? '').trim()
   if (!teks) throw new GalatApi(label + ' wajib diisi.')
   if (teks.length > PANJANG_MAKS) throw new GalatApi(label + ' terlalu panjang.')
   return teks
+}
+
+/** Email yang formatnya benar, dalam huruf kecil seperti yang dicocokkan saat masuk. Dipakai juga ubahAkun.js. */
+export function emailSah(nilai) {
+  const email = wajib(nilai, 'Email').toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new GalatApi('Format email tidak valid.')
+  if (email.length > EMAIL_MAKS) throw new GalatApi('Email terlalu panjang.')
+  return email
+}
+
+/** NIM yang hanya berisi angka. Dipakai juga ubahAkun.js. */
+export function nimSah(nilai) {
+  const nim = wajib(nilai, 'NIM')
+  if (!/^\d+$/.test(nim)) throw new GalatApi('NIM hanya berisi angka.')
+  if (nim.length > NIM_MAKS) throw new GalatApi('NIM terlalu panjang.')
+  return nim
 }
 
 export async function cariProdi(nama) {
@@ -306,9 +329,9 @@ export async function cariKelas(prodiId, prodiNama, nama) {
   return k
 }
 
-async function isianMahasiswa(isi) {
-  const nim = wajib(isi.nim, 'NIM')
-  if (!/^\d+$/.test(nim)) throw new GalatApi('NIM hanya berisi angka.')
+/** Isian data mahasiswa baru yang sudah diperiksa; dipakai tambah akun dan pendaftaran (daftar.js). */
+export async function isianMahasiswa(isi) {
+  const nim = nimSah(isi.nim)
   if (await db.mahasiswa.findUnique({ where: { nim } })) throw new GalatApi('NIM ' + nim + ' sudah terdaftar.', 409)
   const angkatan = await db.angkatan.findUnique({ where: { id: wajib(isi.angkatanId, 'Angkatan') } })
   if (!angkatan) throw new GalatApi('Angkatan tidak ditemukan.')
@@ -437,8 +460,7 @@ export async function ubahKelasDosen(pengguna, isi) {
 export async function tambahAkun(pengguna, isi) {
   const peran = PERAN_BARU[isi.peran]
   if (!peran) throw new GalatApi('Peran tidak valid. Akun Super Admin hanya dibuat langsung di basis data.')
-  const email = wajib(isi.email, 'Email').toLowerCase()
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new GalatApi('Format email tidak valid.')
+  const email = emailSah(isi.email)
   const sandi = String(isi.sandi ?? '')
   if (sandi.length < SANDI_MIN) throw new GalatApi('Sandi awal minimal ' + SANDI_MIN + ' karakter.')
   if (await db.pengguna.findUnique({ where: { email } })) throw new GalatApi('Email ' + email + ' sudah terdaftar.', 409)
@@ -451,7 +473,7 @@ export async function tambahAkun(pengguna, isi) {
     // Akun, data pendampingnya, dan catatan log dalam satu transaksi: tidak ada akun setengah jadi.
     const baru = await db.$transaction(async (tx) => {
       const hasil = await tx.pengguna.create({ data, include: SERTA })
-      const { id, aktif, ...ringkas } = susunAkun(hasil) // sandi tidak pernah ikut dicatat
+      const { id, aktif, angkatanId, ...ringkas } = susunAkun(hasil) // sandi tidak pernah ikut dicatat
       await catatLog(tx, { aktorId: pengguna.id, aksi: 'TAMBAH_AKUN', target: 'akun ' + email, rincian: ringkas })
       return hasil
     })
@@ -556,7 +578,7 @@ export async function hapusAkun(pengguna, { id, alasan }) {
     )
   }
 
-  const { id: _id, aktif: _aktif, ...ringkas } = susunAkun(akun)
+  const { id: _id, aktif: _aktif, angkatanId: _angkatanId, ...ringkas } = susunAkun(akun)
   try {
     // Profil, data mahasiswa/dosen, akun, dan catatan log dalam satu transaksi: terhapus semua atau tidak sama sekali.
     await db.$transaction(async (tx) => {
