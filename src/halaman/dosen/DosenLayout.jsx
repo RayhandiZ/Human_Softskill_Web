@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Footer from '../../components/kerangka/Footer'
-import KerangkaKerja, { MerekAtas, RemahKerja } from '../../components/kerangka/KerangkaKerja'
+import KerangkaKerja, { MerekAtas, PangkalAtas, RemahKerja } from '../../components/kerangka/KerangkaKerja'
 import Laci from '../../components/kerangka/Laci'
 import LayananTambahan from '../../components/kerangka/LayananTambahan'
 import MenuAkun from '../../components/kerangka/MenuAkun'
@@ -9,7 +9,7 @@ import MenuAksesibilitas from '../../components/kerangka/MenuAksesibilitas'
 import MenuSamping from '../../components/kerangka/MenuSamping'
 import TombolBahasa from '../../components/kerangka/TombolBahasa'
 import TombolTema from '../../components/kerangka/TombolTema'
-import { IconGauge, IconInfo, IconMenu, IconUpload, IconUsers } from '../../components/Icons'
+import { IconGauge, IconInfo, IconUpload, IconUsers } from '../../components/Icons'
 import { useAuth } from '../../lib/auth'
 import { SUMBER } from '../../lib/curriculum'
 import { PERIODE_AKTIF, cakupanKelasDosen, dosenSesi, labelPeriode } from '../../lib/data'
@@ -17,6 +17,7 @@ import { useStore } from '../../lib/store'
 import { useTeks } from '../../lib/bahasa'
 import { kunciSesi, useProfil } from '../../lib/profil'
 import StatusData from '../admin/bagian/StatusData'
+import PeralihanTentang from '../tentang/bagian/PeralihanTentang'
 
 /* Panel dosen. Kebutuhan tulisan yang lebih besar, kontras, dan alat bantu lain dinyalakan sendiri lewat menu
    aksesibilitas di bilah atas. Menu samping berlabel di layar lebar; di HP tombol garis tiga membuka laci, sama dengan
@@ -80,16 +81,9 @@ export default function DosenLayout({ children }) {
       }
       kiriAtas={
         <>
-          <button
-            type="button"
-            onClick={() => setLaci(true)}
-            aria-label={t('Buka menu navigasi')}
-            aria-expanded={laci}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-ink transition hover:bg-surface-2 lg:hidden"
-          >
-            <IconMenu size={23} />
-          </button>
-          <MerekAtas beranda="/dosen" />
+          <PangkalAtas laci={laci} onLaci={() => setLaci(true)}>
+            <MerekAtas beranda="/dosen" />
+          </PangkalAtas>
           <RemahKerja akar={{ ke: '/dosen', label: 'Beranda' }} lapis={lapis} />
         </>
       }
@@ -117,11 +111,14 @@ export default function DosenLayout({ children }) {
         </>
       }
       kunci={jalur}
+      // Tentang VIBE adalah halaman khusus tanpa bingkai panel, dibuka lewat pembukanya (README.md › Gerak).
+      polos={jalur === TENTANG}
       // Seperti panel mahasiswa: menempel di dasar kolom isi, dan isinya segaris dengan <main> KerangkaKerja.
       kakiIsi={<Footer pintasan={PINTASAN} kelasIsi="max-w-[1320px] px-5 sm:px-6 lg:px-5" tentang={TENTANG} />}
       lapisan={
         <>
           <LayananTambahan asisten="dosen" />
+          <PeralihanTentang alamat={TENTANG} />
           {/* --------------------------- laci layar kecil -------------------------- */}
           {/* Sama dengan laci panel mahasiswa. Profil sudah termasuk menu dosen, jadi tidak ditulis lagi di bawah garis. */}
           <Laci buka={laci} onTutup={() => setLaci(false)}>

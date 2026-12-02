@@ -2,7 +2,13 @@ import { createContext, useContext, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import Footer from '../../components/kerangka/Footer'
-import { RemahKerja } from '../../components/kerangka/KerangkaKerja'
+import {
+  ID_MENU_SAMPING,
+  PangkalAtas,
+  RemahKerja,
+  TombolSembunyikanMenu,
+  useKelasSamping,
+} from '../../components/kerangka/KerangkaKerja'
 import Laci from '../../components/kerangka/Laci'
 import LogoVibe from '../../components/kerangka/LogoVibe'
 import MenuAkun from '../../components/kerangka/MenuAkun'
@@ -11,7 +17,7 @@ import MenuSamping from '../../components/kerangka/MenuSamping'
 import TombolBahasa from '../../components/kerangka/TombolBahasa'
 import TombolTema from '../../components/kerangka/TombolTema'
 import LayananTambahan from '../../components/kerangka/LayananTambahan'
-import { IconCertificate, IconDocument, IconGauge, IconInfo, IconList, IconMenu, IconRoute } from '../../components/Icons'
+import { IconCertificate, IconDocument, IconGauge, IconInfo, IconList, IconRoute } from '../../components/Icons'
 import { mahasiswaSesi, transkripOf } from '../../lib/data'
 import { useStore } from '../../lib/store'
 import { useAuth } from '../../lib/auth'
@@ -20,6 +26,7 @@ import { kunciSesi, useProfil } from '../../lib/profil'
 import { useAksesibilitas } from '../../lib/aksesibilitas'
 import { useGulirHalus } from '../../lib/gulirHalus'
 import LoncengMahasiswa from './bagian/LoncengMahasiswa'
+import PeralihanTentang from '../tentang/bagian/PeralihanTentang'
 
 const PINTASAN = [
   { ke: '/mahasiswa/transkrip', label: 'Transkrip', icon: IconDocument },
@@ -70,30 +77,57 @@ export default function MahasiswaLayout({ children }) {
   // Gulir roda yang halus; mati saat Hentikan animasi menyala (dan saat sistem meminta gerak dikurangi).
   const { setelan } = useAksesibilitas()
   useGulirHalus(!setelan.diam)
+  const samping = useKelasSamping('mahasiswa')
+
+  /* Tentang VIBE adalah halaman khusus tanpa menu samping, bilah atas, dan footer panel; ia mengatur bilah atasnya sendiri
+     (TentangVibe.jsx). Layout ini tetap terpasang dan urutan anaknya sama, supaya setelan aksesibilitas, gulir halus, tombol
+     bantuan beserta percakapannya, dan tirai pembuka tidak dimulai ulang. Lihat README.md › Gerak. */
+  const polos = jalurHalaman === TENTANG
 
   return (
     // panel-mahasiswa: teks redup dipertebal seperti tiga panel lain; kelasAkar: setelan menu aksesibilitas; lihat
-    // index.css › menu aksesibilitas.
-    <div className={'panel-mahasiswa min-h-screen bg-bg lg:pl-[264px] print:pl-0 ' + a11y.kelasAkar}>
+    // index.css › menu aksesibilitas. samping.akar: lebar menu samping (padding kiri) atau samping-sembunyi; lihat
+    // index.css › menu samping yang bisa disembunyikan.
+    <div
+      className={
+        (polos ? 'panel-mahasiswa min-h-screen bg-bg ' : 'panel-mahasiswa min-h-screen bg-bg print:pl-0 ' + samping.akar) +
+        a11y.kelasAkar
+      }
+    >
       {/* print:pl-0 wajib: sidebar disembunyikan saat mencetak. */}
       {/* -------------------------------- sidebar ------------------------------- */}
       {/* Menempel di tepi kiri setinggi layar, seperti panel dosen (KerangkaKerja.jsx). pt-[30px]: tengah logo segaris dengan
-          tengah bilah atas (16px + 56px / 2). */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] lg:block print:hidden">
+          tengah bilah atas (16px + 56px / 2). Bisa disembunyikan lewat tombol garis tiga di sebelah logo; selama
+          tersembunyi ia inert. */}
+      {polos ? null : (
+      <aside
+        id={ID_MENU_SAMPING}
+        inert={samping.sembunyi}
+        className={'menu-samping fixed inset-y-0 z-30 hidden w-[264px] lg:block print:hidden ' + samping.menu}
+      >
         <div className="flex h-full flex-col border-r border-line bg-surface px-4 pb-5 pt-[30px]">
-          <Link href="/mahasiswa" className="mb-7 flex items-center gap-2 px-2.5">
-            <LogoVibe hiasan terang className="h-7 w-auto shrink-0" />
-            <span className="teks-vibe teks-vibe-terang whitespace-nowrap text-[20px] font-extrabold tracking-tight text-[var(--accent-ink)]">
-              VIBE
-            </span>
-          </Link>
+          <div className="mb-7 flex items-center justify-between gap-2">
+            <Link href="/mahasiswa" className="flex items-center gap-2 px-2.5">
+              <LogoVibe hiasan terang className="h-7 w-auto shrink-0" />
+              <span className="teks-vibe teks-vibe-terang whitespace-nowrap text-[20px] font-extrabold tracking-tight text-[var(--accent-ink)]">
+                VIBE
+              </span>
+            </Link>
+            <TombolSembunyikanMenu />
+          </div>
 
           <nav aria-label={teks('Menu mahasiswa')}>
             <DaftarMenu />
           </nav>
         </div>
       </aside>
+      )}
 
+      {polos ? (
+        <div className="min-h-screen">
+          <KonteksMahasiswa.Provider value={student}>{children}</KonteksMahasiswa.Provider>
+        </div>
+      ) : (
       <div className="flex min-h-screen flex-col">
         {/* ------------------------------ bilah atas ----------------------------- */}
         <header className="bilah-kaca sticky top-0 z-20 print:hidden">
@@ -104,22 +138,19 @@ export default function MahasiswaLayout({ children }) {
               Bilah atas, <main>, dan isi footer memakai angka yang sama supaya tepinya segaris. */}
           <div className="mx-auto w-full max-w-[1600px] px-4 pb-2 pt-2 sm:px-6 lg:px-8 lg:pt-4">
             <div className="bilah-utilitas flex h-14 items-center gap-1.5 px-2 sm:gap-3 sm:px-3.5">
-              <button
-                type="button"
-                onClick={() => setLaci(true)}
-                aria-label={teks('Buka menu navigasi')}
-                aria-expanded={laci}
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-ink transition hover:bg-surface lg:hidden"
+              {/* Tombol garis tiga dan logo: di layar kecil, dan di layar lebar selama menu samping disembunyikan. */}
+              <PangkalAtas
+                laci={laci}
+                onLaci={() => setLaci(true)}
+                tombol="h-10 w-10 shrink-0 place-items-center rounded-2xl text-ink transition hover:bg-surface"
               >
-                <IconMenu size={23} />
-              </button>
-
-              <Link href="/mahasiswa" className="flex shrink-0 items-center gap-2 lg:hidden">
-                <LogoVibe terang className="h-6 w-auto shrink-0" />
-                <span className="teks-vibe teks-vibe-terang hidden text-[14px] font-extrabold tracking-tight text-[var(--accent-ink)] sm:block">
-                  VIBE
-                </span>
-              </Link>
+                <Link href="/mahasiswa" className="flex shrink-0 items-center gap-2">
+                  <LogoVibe terang className="h-6 w-auto shrink-0" />
+                  <span className="teks-vibe teks-vibe-terang hidden text-[14px] font-extrabold tracking-tight text-[var(--accent-ink)] sm:block">
+                    VIBE
+                  </span>
+                </Link>
+              </PangkalAtas>
 
               <RemahKerja akar={{ ke: '/mahasiswa', label: 'Beranda' }} lapis={lapisRemah(jalurHalaman)} />
 
@@ -161,8 +192,10 @@ export default function MahasiswaLayout({ children }) {
           <Footer pintasan={PINTASAN} kelasIsi="max-w-[1600px] px-5 sm:px-6 lg:px-8" tentang={TENTANG} />
         </div>
       </div>
+      )}
 
       <LayananTambahan asisten="mahasiswa" />
+      <PeralihanTentang alamat={TENTANG} />
       {a11y.pemandu ? <PemanduBaca /> : null}
 
       {/* --------------------------- laci layar kecil -------------------------- */}

@@ -298,6 +298,68 @@ body {
 @keyframes halaman { from { opacity: 0; transform: translateY(4px); } }
 @media print { .animate-halaman { animation: none; } }
 
+/* ------------------- menu samping yang bisa disembunyikan ------------------- */
+/* Mulai 1024px, keempat panel; lihat README.md › Panel kerja. Tombol garis tiga di sebelah logo menu samping
+   menyembunyikannya, dan tombol garis tiga di pangkal bilah atas (.kepala-merek) menampilkannya lagi. Keadaannya di
+   src/lib/menuSamping.js, kelasnya di useKelasSamping (KerangkaKerja.jsx).
+
+   Menu bergeser lewat left, bukan transform. Transform berjalan terpisah dari tata letak, jadi bila tata letak isi
+   halaman tertinggal satu dua bingkai, celah terlihat di antara menu dan isinya. left menu dan padding-left kolom isi
+   dihitung pada bingkai yang sama, dengan durasi dan lengkung yang sama, jadi tepi kanan menu dan tepi kiri isi selalu
+   berimpit: kartu, grafik, bilah atas, dan footer melebar bersama menu, tidak menyusul belakangan.
+
+   Transisinya hanya terpasang selama .samping-bergeser, jadi mengubah ukuran jendela melewati 1024px atau kembali dari
+   halaman Tentang VIBE tidak menggeser apa pun. visibility menunggu sampai geseran keluar selesai, dan langsung berlaku
+   saat masuk, supaya tombol yang menerima fokus sesudahnya sudah bisa difokus. */
+@media (min-width: 1024px) {
+  /* Pangkal bilah atas: selebar 0 selama menu samping tampil. Margin negatif menghapus celah 12px (sm:gap-3 bilah atas)
+     sesudahnya, jadi lokasi halaman tetap di tempatnya. Lebarnya tumbuh lewat kolom grid 0fr ke 1fr, seperti Lipat.jsx. */
+  .kepala-merek {
+    display: grid;
+    grid-template-columns: 0fr;
+    margin-inline-end: -0.75rem;
+    opacity: 0;
+    visibility: hidden;
+  }
+  .samping-sembunyi .kepala-merek {
+    grid-template-columns: 1fr;
+    margin-inline-end: 0;
+    opacity: 1;
+    visibility: visible;
+  }
+  /* clip, bukan hidden: overflow-clip-margin memberi ruang untuk garis fokus (2px, berjarak 2px) di luar tombol. */
+  .kepala-merek-isi {
+    min-width: 0;
+    overflow: clip;
+    overflow-clip-margin: 6px;
+  }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  /* Hentikan animasi (a11y-diam) mematikan transisi semua turunan akar panel, tetapi tidak akar itu sendiri. */
+  .samping-bergeser:not(.a11y-diam) {
+    transition: padding-left 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .samping-bergeser > .menu-samping {
+    transition: left 300ms cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 300ms;
+  }
+  .samping-bergeser:not(.samping-sembunyi) > .menu-samping {
+    transition: left 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .samping-bergeser .kepala-merek {
+    transition:
+      grid-template-columns 300ms cubic-bezier(0.4, 0, 0.2, 1),
+      margin-inline-end 300ms cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 180ms linear,
+      visibility 0s linear 300ms;
+  }
+  .samping-bergeser.samping-sembunyi .kepala-merek {
+    transition:
+      grid-template-columns 300ms cubic-bezier(0.4, 0, 0.2, 1),
+      margin-inline-end 300ms cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 180ms linear 120ms;
+  }
+}
+
 /* ------------------------- gerak panel Kemahasiswaan ------------------------ */
 /* Sedikit gerak supaya panel tidak terasa kaku, tanpa mengganggu kerja: semuanya pendek (paling lama 0,7 dtk),
    hanya transform dan opacity, sekali jalan saat sesuatu muncul atau ditekan, dan dilepas saat kurangi gerak aktif
@@ -1151,6 +1213,742 @@ body {
   }
 }
 
+/* ------------------------- pembuka dan halaman Tentang VIBE ------------------------- */
+/* Pembuka (src/halaman/tentang/bagian/PeralihanTentang.jsx): tirai penuh layar saat tautan Tentang VIBE diklik. Halaman
+   khususnya (src/halaman/tentang/TentangVibe.jsx) dibuka dengan bagian atas yang tersusun sama persis (kelas vibe-*), jadi
+   tirai cukup memudar di atasnya. Lama tiap tahap sama dengan konstanta di PeralihanTentang.jsx. Titik klik: --x dan --y;
+   jaraknya ke tempat logo mendarat (tengah, 42% dari atas): --dx dan --dy. Lihat README.md › Gerak. */
+.peralihan-tentang {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  cursor: pointer;
+}
+.peralihan-latar {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 42%, rgb(45 212 191 / 0.2), transparent 55%),
+    var(--brand-deep);
+  clip-path: circle(0px at var(--x) var(--y));
+  animation: peralihan-buka 480ms cubic-bezier(0.7, 0, 0.2, 1) forwards;
+}
+@keyframes peralihan-buka {
+  to {
+    clip-path: circle(150vmax at var(--x) var(--y));
+  }
+}
+/* Memudar di atas bagian atas halaman yang tersusun sama. */
+.peralihan-keluar {
+  animation: peralihan-serah 420ms ease-out forwards;
+}
+@keyframes peralihan-serah {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Susunan bersama tirai dan bagian atas halaman: logo di tengah, 42% dari atas, lalu VIBE di bawahnya. */
+.vibe-panggung {
+  --lebar-logo: clamp(150px, 22vw, 240px);
+  /* Untuk huruf yang meletup keluar dari logo: jarak antarhuruf dan jarak dari tengah logo ke baris huruf, kira-kira. */
+  --sebar: clamp(70px, 7.2vw, 112px);
+  --naik: calc(var(--lebar-logo) * 0.33 + clamp(22px, 5vh, 44px) + 30px);
+}
+.peralihan-tentang .vibe-panggung {
+  position: absolute;
+  inset: 0;
+}
+.vibe-logo {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: var(--lebar-logo);
+  transform: translate(-50%, -50%);
+}
+.vibe-cincin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 135%;
+  aspect-ratio: 1;
+  border: 2px solid rgb(94 234 212 / 0.6);
+  border-radius: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.35);
+  pointer-events: none;
+}
+.vibe-bawah {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(42% + var(--lebar-logo) * 0.33 + clamp(22px, 5vh, 44px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 16px;
+}
+.vibe-kata {
+  display: flex;
+  justify-content: center;
+  gap: clamp(16px, 3.4vw, 44px);
+}
+.vibe-huruf {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.vibe-huruf > :first-child {
+  font-size: clamp(40px, 6vw, 72px);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+}
+.vibe-arti {
+  font-size: clamp(11px, 1.1vw, 14px);
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.75);
+}
+
+/* Kilau yang menyapu pita, dipotong mengikuti bentuk logo (topeng = gambar logonya). */
+.kilau-logo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(110deg, transparent 38%, rgb(255 255 255 / 0.85) 50%, transparent 62%) no-repeat;
+  background-size: 260% 100%;
+  background-position: 160% 0;
+  -webkit-mask: url(/logo-vibe.png) center / contain no-repeat;
+  mask: url(/logo-vibe.png) center / contain no-repeat;
+}
+@keyframes kilau-logo {
+  0% {
+    opacity: 1;
+    background-position: 160% 0;
+  }
+  100% {
+    opacity: 1;
+    background-position: -60% 0;
+  }
+}
+
+/* Gerak tirai: logo terbang dari titik klik, cincin, kilau, lalu huruf. Bagian atas halaman yang dibuka langsung (tanpa
+   tirai, kelas tentang-sendiri) memakai gerak yang sama, hanya logonya muncul di tempat. Dari tirai (tentang-serah) bagian
+   atasnya diam, karena sudah tersusun di balik tirai. */
+.peralihan-tentang .vibe-logo {
+  animation:
+    peralihan-logo 760ms cubic-bezier(0.34, 1.4, 0.64, 1) 60ms backwards,
+    peralihan-melayang 2.6s ease-in-out 2.4s infinite;
+}
+.tentang-sendiri .vibe-logo {
+  animation: vibe-muncul 760ms cubic-bezier(0.34, 1.4, 0.64, 1) 80ms backwards;
+}
+@keyframes peralihan-logo {
+  from {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.14) rotate(-28deg);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%);
+    opacity: 1;
+  }
+}
+@keyframes vibe-muncul {
+  from {
+    transform: translate(-50%, -50%) scale(0.3) rotate(-18deg);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%);
+    opacity: 1;
+  }
+}
+/* Hanya terlihat bila halamannya lama tiba (server dev mengompilasi): penanda menunggu, bukan hiasan. */
+@keyframes peralihan-melayang {
+  0%,
+  100% {
+    transform: translate(-50%, -50%);
+  }
+  50% {
+    transform: translate(-50%, calc(-50% - 6px));
+  }
+}
+:is(.peralihan-tentang, .tentang-sendiri) .vibe-cincin {
+  animation: vibe-cincin 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 560ms;
+}
+:is(.peralihan-tentang, .tentang-sendiri) .vibe-cincin-2 {
+  animation-delay: 760ms;
+}
+@keyframes vibe-cincin {
+  0% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.9);
+  }
+}
+:is(.peralihan-tentang, .tentang-sendiri) .vibe-logo .kilau-logo {
+  animation: kilau-logo 1000ms cubic-bezier(0.4, 0, 0.2, 1) 700ms backwards;
+}
+:is(.peralihan-tentang, .tentang-sendiri) .vibe-huruf {
+  animation: vibe-huruf 620ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation-delay: calc(640ms + var(--i) * 95ms);
+}
+:is(.peralihan-tentang, .tentang-sendiri) .vibe-arti {
+  animation: vibe-arti 420ms ease-out backwards;
+  animation-delay: calc(880ms + var(--i) * 95ms);
+}
+/* Huruf meletup keluar dari tengah logo menuju tempatnya, sedikit melewati ukurannya, lalu kembali. */
+@keyframes vibe-huruf {
+  from {
+    opacity: 0;
+    transform: translate(calc((1.5 - var(--i)) * var(--sebar)), calc(-1 * var(--naik))) scale(0.15);
+    filter: blur(6px);
+  }
+  55% {
+    opacity: 1;
+    filter: none;
+  }
+  78% {
+    transform: translate(0, 3px) scale(1.12);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes vibe-arti {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Halaman Tentang VIBE. Bagian atas navy setinggi layar, sama dengan latar tirai. */
+.tentang-pahlawan {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  overflow-x: clip;
+  color: #fff;
+  background:
+    radial-gradient(circle at 50% 42%, rgb(45 212 191 / 0.2), transparent 55%),
+    var(--brand-deep);
+}
+.tentang-deskripsi {
+  max-width: 36rem;
+  margin-top: clamp(18px, 3.5vh, 32px);
+  text-align: center;
+  font-size: clamp(14px, 1.15vw, 16px);
+  line-height: 1.65;
+  color: rgb(255 255 255 / 0.82);
+}
+/* Tengah tanpa transform, supaya animasi munculnya tidak menggeser letaknya. */
+.tentang-gulir {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(14px, 3.5vh, 32px);
+  width: fit-content;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.85);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.tentang-gulir:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 0.08);
+}
+.tentang-pita-logo {
+  color: #fff;
+  background:
+    radial-gradient(circle at 28% 50%, rgb(45 212 191 / 0.16), transparent 60%),
+    var(--brand-deep);
+}
+/* Garis fokus global (--brand-ink) tidak terlihat di atas navy. */
+:is(.tentang-pahlawan, .tentang-pita-logo) :focus-visible {
+  outline-color: #5eead4;
+}
+
+/* Nomor bagian logo: di atas gambar logo dan di depan tiap butir maknanya. #0f766e: putih di atasnya 5,5:1. */
+.titik-logo,
+.nomor-logo {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: #0f766e;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.25s;
+}
+.titik-logo {
+  position: absolute;
+  margin: -15px 0 0 -15px;
+  box-shadow:
+    0 0 0 3px rgb(255 255 255 / 0.92),
+    0 6px 16px -4px rgb(0 0 0 / 0.55);
+}
+.nomor-logo {
+  flex-shrink: 0;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.85);
+}
+.titik-logo.menyala {
+  transform: scale(1.25);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 10px rgb(94 234 212 / 0.35),
+    0 6px 16px -4px rgb(0 0 0 / 0.55);
+}
+.butir-logo.menyala .nomor-logo {
+  transform: scale(1.12);
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 8px rgb(94 234 212 / 0.3);
+}
+.butir-logo.menyala h3 {
+  color: #5eead4;
+}
+
+/* Bilah atas, keterangan, dan ajakan menggulir muncul sesudah bagian atas tersusun: segera sesudah tirai memudar, atau
+   sesudah logo dan VIBE tersusun sendiri. */
+.tentang-serah {
+  --tunda: 40ms;
+}
+.tentang-sendiri {
+  --tunda: 950ms;
+}
+.tentang-hidup .tentang-bilah-wadah {
+  animation: tentang-turun 560ms cubic-bezier(0.22, 0.68, 0.35, 1) var(--tunda) backwards;
+}
+.tentang-hidup .tentang-deskripsi {
+  animation: tentang-naik 640ms cubic-bezier(0.22, 0.68, 0.35, 1) calc(var(--tunda) + 120ms) backwards;
+}
+.tentang-hidup .tentang-gulir {
+  animation: tentang-naik 640ms cubic-bezier(0.22, 0.68, 0.35, 1) calc(var(--tunda) + 320ms) backwards;
+}
+.tentang-hidup .tentang-gulir svg {
+  animation: tentang-ayun 1.6s ease-in-out calc(var(--tunda) + 1100ms) 3;
+}
+@keyframes tentang-turun {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tentang-naik {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tentang-ayun {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+/* Bagian di bawah layar pertama muncul saat digulir sampai (tentang-gerak dan data-terlihat dipasang TentangVibe.jsx; tanpa
+   keduanya semuanya langsung tampil). */
+.tentang-gerak [data-muncul]:not([data-terlihat]) {
+  opacity: 0;
+}
+.tentang-gerak [data-muncul][data-terlihat] {
+  animation: tentang-naik 700ms cubic-bezier(0.22, 0.68, 0.35, 1) backwards;
+}
+.tentang-gerak .tentang-baris[data-terlihat] .tentang-huruf-besar {
+  animation: tentang-huruf 760ms cubic-bezier(0.34, 1.56, 0.64, 1) 80ms backwards;
+}
+@keyframes tentang-huruf {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.5) rotate(-10deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tentang-gerak .tentang-logo-besar[data-terlihat] .titik-logo {
+  animation: titik-muncul 520ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation-delay: calc(500ms + var(--i) * 160ms);
+}
+@keyframes titik-muncul {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Kilau logo besar di bagian Logo VIBE: sekali saat terlihat, lalu lagi setiap kali logonya ditunjuk tetikus. */
+.berkilau .kilau-logo {
+  animation: kilau-logo 1100ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+@media (hover: hover) {
+  .wadah-kilau:not(.berkilau):hover .kilau-logo {
+    animation: kilau-logo 1100ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+/* ---------------- interaksi halaman Tentang VIBE (letupan saat ditunjuk, diklik, atau digulir) ---------------- */
+
+/* Bagian atas: cahaya toska mengikuti tetikus (data-diikuti, --px, --py dari TentangVibe.jsx) dan logo sedikit miring ke
+   arahnya (--miring-x, --miring-y). Tanpa tetikus keduanya diam di tempat. */
+.vibe-sorot {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(440px circle at var(--px, 50%) var(--py, 42%), rgb(94 234 212 / 0.14), transparent 62%);
+  transition: opacity 0.45s ease;
+}
+.tentang-pahlawan[data-diikuti] .vibe-sorot {
+  opacity: 1;
+}
+.vibe-miring {
+  transform: perspective(900px) rotateX(var(--miring-x, 0deg)) rotateY(var(--miring-y, 0deg));
+  transition: transform 0.5s cubic-bezier(0.22, 0.68, 0.35, 1);
+}
+
+/* Huruf di bagian atas: meletup saat ditunjuk, dengan balon maknanya. Balon huruf paling kiri dan kanan menempel ke tepi
+   hurufnya supaya tidak terpotong di layar sempit. */
+.vibe-huruf-tombol {
+  position: relative;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.vibe-huruf-tombol > :first-child {
+  transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.vibe-gelembung {
+  --geser: -50%;
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 12px);
+  z-index: 2;
+  width: max-content;
+  max-width: min(260px, 70vw);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: left;
+  box-shadow: 0 14px 32px -12px rgb(0 0 0 / 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(var(--geser), 8px) scale(0.85);
+  transform-origin: 50% 0;
+  transition:
+    opacity 0.18s ease,
+    transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.vibe-gelembung::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+.vibe-huruf-tombol:first-child .vibe-gelembung {
+  --geser: 0px;
+  left: -8px;
+  transform-origin: 30px 0;
+}
+.vibe-huruf-tombol:first-child .vibe-gelembung::before {
+  left: 30px;
+}
+.vibe-huruf-tombol:last-child .vibe-gelembung {
+  --geser: 0px;
+  left: auto;
+  right: -8px;
+  transform-origin: calc(100% - 30px) 0;
+}
+.vibe-huruf-tombol:last-child .vibe-gelembung::before {
+  left: auto;
+  right: 24px;
+  transform: rotate(45deg);
+}
+.vibe-huruf-tombol:focus-visible > :first-child {
+  transform: translateY(-6px) scale(1.14);
+}
+.vibe-huruf-tombol:focus-visible .vibe-gelembung {
+  opacity: 1;
+  transform: translate(var(--geser), 0) scale(1);
+}
+@media (hover: hover) {
+  .vibe-huruf-tombol:hover > :first-child {
+    transform: translateY(-6px) scale(1.14);
+  }
+  .vibe-huruf-tombol:hover .vibe-gelembung {
+    opacity: 1;
+    transform: translate(var(--geser), 0) scale(1);
+  }
+}
+
+/* Baris Makna nama VIBE: huruf besarnya meletup dengan pendar saat barisnya ditunjuk, dan seluruh baris menyala sebentar
+   saat dituju dari huruf di bagian atas (baris-sorot). */
+.tentang-baris {
+  position: relative;
+  isolation: isolate;
+}
+.tentang-baris::before {
+  content: '';
+  position: absolute;
+  inset: 0 -20px;
+  z-index: -1;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--accent-ink) 9%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.baris-sorot::before {
+  animation: baris-sorot 1700ms ease-out 450ms;
+}
+@keyframes baris-sorot {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.halo-huruf {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent-ink) 24%, transparent), transparent 65%);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.5);
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.tentang-huruf-besar {
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.baris-sorot .halo-huruf {
+  animation: halo-sorot 1700ms ease-out 450ms;
+}
+@keyframes halo-sorot {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@media (hover: hover) {
+  .tentang-baris:hover .halo-huruf {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .tentang-baris:hover .tentang-huruf-besar {
+    transform: scale(1.08) rotate(-4deg);
+  }
+}
+
+/* Logo VIBE: bagian yang disorot tetap terang, sisanya meredup (--sx, --sy = letak nomornya), dan nama bagian itu meletup
+   di samping nomornya. Nomornya berdenyut dua kali sesudah muncul, sebagai ajakan untuk dicoba. */
+/* Dipotong mengikuti bentuk logo (topeng = gambar logonya, seperti .kilau-logo): yang meredup hanya pitanya, bukan latar
+   navy kosong di kotak gambar, yang bila ikut gelap tampak sebagai persegi. */
+.logo-redup {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at var(--sx, 50%) var(--sy, 50%), transparent 0, transparent 15%, rgb(5 17 36 / 0.62) 32%);
+  -webkit-mask: url(/logo-vibe.png) center / contain no-repeat;
+  mask: url(/logo-vibe.png) center / contain no-repeat;
+  transition: opacity 0.35s ease;
+}
+.logo-redup.nyala {
+  opacity: 1;
+}
+button.titik-logo {
+  cursor: pointer;
+}
+.titik-logo::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 2px solid rgb(94 234 212 / 0.75);
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+}
+.tentang-gerak .tentang-logo-besar[data-terlihat] .titik-logo::after {
+  animation: titik-ajak 1.5s ease-out calc(1300ms + var(--i) * 220ms) 2;
+}
+@keyframes titik-ajak {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+.titik-label {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 10px);
+  padding: 6px 11px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.6);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-6px, -50%) scale(0.8);
+  transform-origin: 0 50%;
+  transition:
+    opacity 0.18s ease,
+    transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.label-kiri .titik-label {
+  left: auto;
+  right: calc(100% + 10px);
+  transform: translate(6px, -50%) scale(0.8);
+  transform-origin: 100% 50%;
+}
+.titik-logo.menyala .titik-label {
+  opacity: 1;
+  transform: translate(0, -50%) scale(1);
+}
+
+/* Judul dan tombol meletup saat digulir sampai (data-muncul="letup"); yang lain cukup naik perlahan. */
+.tentang-gerak [data-muncul='letup'][data-terlihat] {
+  animation: tentang-letup 720ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+@keyframes tentang-letup {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Tombol kembali ke atas: meletup di kiri bawah sesudah bagian atas terlewati, berseberangan dengan tombol bantuan. */
+.tentang-ke-atas {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: 0 12px 28px -12px rgb(16 20 50 / 0.45);
+  animation: tentang-letup-tombol 480ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.tentang-ke-atas:hover {
+  transform: translateY(-3px);
+}
+@media (min-width: 640px) {
+  .tentang-ke-atas {
+    left: 24px;
+    bottom: 24px;
+  }
+}
+@keyframes tentang-letup-tombol {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peralihan-tentang {
+    display: none;
+  }
+  .tentang-halaman *,
+  .tentang-halaman *::before,
+  .tentang-halaman *::after {
+    animation: none !important;
+    transition-duration: 0s !important;
+  }
+}
+
 /* Tanpa backdrop-filter: panel diisi penuh. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .layanan-panel {
@@ -1521,6 +2319,39 @@ body {
      headless, 27 Nov 2026: "Buka Transkrip" terbaca di belakang judul percakapan). */
   :is(.panel-dosen, .panel-mahasiswa) .layanan-panel.asisten-panel {
     background: color-mix(in srgb, var(--surface) 97%, transparent);
+  }
+
+  /* Bilah atas halaman Tentang VIBE (TentangVibe.jsx): kapsul kaca yang sama dengan bilah atas panel mahasiswa, di atas
+     bagian navy maupun isi halaman yang terang. */
+  :is(.panel-dosen, .panel-mahasiswa) .tentang-bilah {
+    --text-secondary: var(--kaca-teks-2);
+    --text-muted: var(--kaca-teks-2);
+    position: relative;
+    isolation: isolate;
+    border-radius: 20px;
+    box-shadow: var(--kaca-bayang);
+  }
+  :is(.panel-dosen, .panel-mahasiswa) .tentang-bilah::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border: 1px solid var(--kaca-tepi);
+    border-radius: inherit;
+    background: var(--kaca-isi);
+    -webkit-backdrop-filter: var(--kaca-kabur);
+    backdrop-filter: var(--kaca-kabur);
+    box-shadow: var(--kaca-kilau);
+  }
+  :is(.panel-dosen, .panel-mahasiswa) .tentang-bilah :is(button.grid, [role='group']) {
+    border-color: transparent;
+    background: transparent;
+  }
+  :is(.panel-dosen, .panel-mahasiswa) .tentang-bilah button.grid {
+    border-radius: 12px;
+  }
+  :is(.panel-dosen, .panel-mahasiswa) .tentang-bilah button.grid:hover {
+    background: var(--kaca-isi-lapis);
   }
 
   /* Tombol bantuan: kaca biru. Kilaunya hanya di tepi, ikon putihnya tetap di atas isian biru. */

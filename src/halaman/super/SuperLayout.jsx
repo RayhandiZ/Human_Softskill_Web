@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import Footer, { pintasanDari } from '../../components/kerangka/Footer'
-import KerangkaKerja, { RemahKerja } from '../../components/kerangka/KerangkaKerja'
+import KerangkaKerja, { PangkalAtas, RemahKerja } from '../../components/kerangka/KerangkaKerja'
 import Laci from '../../components/kerangka/Laci'
 import LogoVibe from '../../components/kerangka/LogoVibe'
 import MenuAkun from '../../components/kerangka/MenuAkun'
@@ -19,7 +19,6 @@ import {
   IconGauge,
   IconList,
   IconLock,
-  IconMenu,
   IconUsers,
 } from '../../components/Icons'
 import { PERMINTAAN_SERTIFIKAT, permintaanMenunggu, useStore } from '../../lib/store'
@@ -97,19 +96,14 @@ export default function SuperLayout({ children }) {
       kakiMenu={<KeKemahasiswaan />}
       kiriAtas={
         <>
-          <button
-            type="button"
-            onClick={() => setLaci(true)}
-            aria-label={t('Buka menu navigasi')}
-            aria-expanded={laci}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-ink transition hover:bg-surface-2 lg:hidden"
-          >
-            <IconMenu size={23} />
-          </button>
-          <Link href="/super" className="flex items-center gap-2.5 lg:hidden">
-            <LogoVibe terang className="h-6 w-auto shrink-0" />
-            <span className="hidden text-[14px] font-extrabold uppercase tracking-[.08em] text-[var(--accent-ink)] sm:block">Super Admin</span>
-          </Link>
+          <PangkalAtas laci={laci} onLaci={() => setLaci(true)}>
+            <Link href="/super" className="flex items-center gap-2.5">
+              <LogoVibe terang className="h-6 w-auto shrink-0" />
+              <span className="hidden whitespace-nowrap text-[14px] font-extrabold uppercase tracking-[.08em] text-[var(--accent-ink)] sm:block">
+                Super Admin
+              </span>
+            </Link>
+          </PangkalAtas>
           <RemahKerja akar={{ ke: '/super', label: 'Pusat Kendali' }} lapis={lapisRemah(menu, jalur)} />
         </>
       }

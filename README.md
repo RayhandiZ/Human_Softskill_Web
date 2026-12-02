@@ -129,7 +129,7 @@ app/                  alamat website (rute Next); tiap page.jsx hanya menunjuk b
 app/api/              pintu API, tipis, memanggil src/server
 src/halaman/          isi halaman, satu folder per panel, bernama sama dengan alamatnya
   akun/               Masuk, LupaSandi, AturSandi, dan Profil (dipakai keempat panel)
-  tentang/            TentangVibe (makna nama dan logo VIBE), dipakai panel mahasiswa dan dosen
+  tentang/            TentangVibe (halaman khusus makna nama dan logo VIBE) dan pembukanya di bagian/
   mahasiswa/          /mahasiswa
   dosen/              /dosen
   admin/              /admin
@@ -153,7 +153,7 @@ Nama berkas halaman sama dengan label menunya di website. Menu samping dan bilah
 |---|---|---|---|
 | Semua | Masuk, Lupa kata sandi, Buat kata sandi baru | `/masuk`, `/lupa-sandi`, `/atur-sandi` | `akun/Masuk.jsx`, `akun/LupaSandi.jsx`, `akun/AturSandi.jsx` |
 | | Profil | `/<panel>/profil` | `akun/Profil.jsx` |
-| Mahasiswa, Dosen | Tentang VIBE (juga di menu akun dan logo VIBE di footer) | `/mahasiswa/tentang`, `/dosen/tentang` | `tentang/TentangVibe.jsx` |
+| Mahasiswa, Dosen | Tentang VIBE (juga di menu akun dan logo VIBE di footer; halaman khusus tanpa bingkai panel) | `/mahasiswa/tentang`, `/dosen/tentang` | `tentang/TentangVibe.jsx` |
 | Mahasiswa | Beranda | `/mahasiswa` | `mahasiswa/Beranda.jsx` |
 | | Transkrip | `/mahasiswa/transkrip` | `mahasiswa/Transkrip.jsx`, isinya `mahasiswa/bagian/IsiTranskrip.jsx` |
 | | Peta Perjalanan | `/mahasiswa/peta` | `mahasiswa/PetaPerjalanan.jsx` |
@@ -593,8 +593,21 @@ tampilan; menu dan hak akses tetap ditentukan `DosenLayout`, `AdminLayout`, dan 
 
 - Warna tetap navy dan toska; jangan ditimpa di `.panel-kerja`.
 - Menu samping dan footer **menempel**, tidak melayang: menu samping setinggi layar di tepi kiri (272px, panel mahasiswa 264px),
-  footer di dasar kolom isi. Tidak ada tombol untuk menciutkan menu samping.
-- Lebar isi 1320px dengan jarak samping 20px (panel mahasiswa 1600px dan 32px). Di bawah 1024px menu pindah ke laci.
+  footer di dasar kolom isi.
+- **Menu samping bisa disembunyikan** mulai 1024px, di keempat panel. Tombol garis tiga di sebelah logo menu samping
+  menyembunyikannya. Tombol garis tiga di pangkal bilah atas, bersama logo VIBE, menampilkannya lagi. Pilihannya diingat
+  peramban (`sk5c.menuSamping`, `src/lib/menuSamping.js`) dan berlaku di semua panel.
+  - Menu bergeser lewat `left` dan kolom isi melebar lewat `padding-left`, dengan durasi dan lengkung yang sama (300ms). Tepi
+    menu dan tepi isi berimpit di setiap bingkai, jadi kartu, grafik, bilah atas, dan footer melebar bersama menu. Jangan
+    diganti `transform`: transform berjalan terpisah dari tata letak, sehingga isi bisa tertinggal satu dua bingkai.
+  - Pangkal bilah atas (`.kepala-merek`) tumbuh dari lebar 0 lewat kolom grid `0fr` ke `1fr`, jadi lokasi halaman di
+    sebelahnya ikut bergeser mulus.
+  - Transisinya hanya terpasang selama `.samping-bergeser`. Mengubah ukuran jendela atau kembali dari Tentang VIBE tidak
+    menggeser apa pun. Saat kurangi gerak aktif atau *Hentikan animasi* menyala, menu langsung berpindah tanpa geseran.
+  - Selama tersembunyi menu bersifat `inert`. Fokus papan ketik pindah ke tombol yang tetap terlihat.
+- Lebar isi 1320px dengan jarak samping 20px (panel mahasiswa 1600px dan 32px). Kapsul bilah atas panel kerja selebar 1280px,
+  yaitu lebar isi dikurangi jarak samping itu, jadi tepinya segaris dengan tepi kartu di setiap lebar layar. Di bawah 1024px
+  menu pindah ke laci.
 - Judul tab peramban mengikuti halaman ("Nilai Mahasiswa · VIBE", `useJudulTab` di `src/lib/judulTab.js`).
 - `KartuAngka` tidak memuat delta atau panah tren, karena datanya keadaan saat ini tanpa pembanding.
 
@@ -921,6 +934,35 @@ diterjemahkan.
   dianimasikan.
 - Tombol Masuk (`.tombol-masuk`) hanya bergerak saat ditunjuk atau ditekan. Bila warna atau kilaunya diubah, ukur ulang kontras
   teksnya.
+- **Pembuka Tentang VIBE** (`src/halaman/tentang/bagian/PeralihanTentang.jsx`, dipasang di `MahasiswaLayout` dan
+  `DosenLayout`). Setiap tautan ke Tentang VIBE (menu samping, laci, menu akun, logo di footer) membuka tirai navy yang
+  melebar dari titik klik. Logo VIBE meletup dari titik itu ke tengah, cincin toska memancar, kilau menyapu pitanya, lalu
+  huruf V, I, B, E meletup keluar dari logo ke tempatnya. Halaman khusus Tentang VIBE dibuka di balik tirai. Bagian atasnya tersusun sama persis (kelas
+  `vibe-*` di `index.css`), jadi tirai cukup memudar: logo dan VIBE seolah tetap di tempatnya sementara bilah atas,
+  keterangan, dan ajakan menggulir muncul di sekelilingnya. Semuanya kurang lebih dua detik; klik, Escape, Enter, atau Spasi
+  mempercepatnya.
+  - `peralihan.js` menahan animasi masuk halaman selama tirai menutup, dan mencatat halaman asal untuk tombol Kembali.
+    Halaman yang dibuka langsung (tanpa tirai) menyusun bagian atasnya sendiri dengan gerak yang sama.
+  - Tidak berjalan saat kurangi gerak aktif, saat *Hentikan animasi* menyala, untuk Ctrl/Shift/Cmd + klik, atau bila halaman
+    itu sudah terbuka; tautannya berpindah biasa.
+  - Lama tiap tahap ada di konstanta komponen dan di animasi `peralihan-*` di `index.css`; keduanya harus sama. Bila halamannya
+    belum tiba sesudah 8 detik, tirai tetap dibuka.
+- **Halaman Tentang VIBE** (`src/halaman/tentang/TentangVibe.jsx`) tidak memakai bingkai panel. `MahasiswaLayout` dan
+  `KerangkaKerja` (`polos`) tetap terpasang tetapi hanya menampilkan isinya, dengan urutan anak yang sama, jadi setelan
+  aksesibilitas, gulir halus, tombol bantuan beserta percakapannya, dan tirai pembuka tidak dimulai ulang.
+  - Bilah atasnya sendiri: Kembali (ke halaman asal, atau Beranda bila dibuka langsung), bahasa, tema, dan aksesibilitas.
+  - Bagian di bawah layar pertama muncul saat digulir sampai (penanda `data-terlihat`, bukan kelas, karena kelas yang diubah
+    React menghapus kelas tambahan); judul dan tombol meletup (`data-muncul="letup"`).
+  - Bagian atas: cahaya toska dan logo yang sedikit miring mengikuti tetikus (ditulis ke gaya elemen sekali per bingkai,
+    tanpa render ulang), dan logo meletup lagi saat diklik. Huruf V, I, B, E adalah tombol: saat ditunjuk atau difokus
+    meletup dengan balon maknanya, saat diklik membawa ke barisnya, yang lalu menyala sebentar.
+  - Huruf besar di tiap baris Makna nama VIBE meletup dengan pendar saat barisnya ditunjuk.
+  - Nomor bagian pada gambar logo (`titik` di `MAKNA_LOGO`) adalah tombol: saat ditunjuk, difokus, atau diklik, bagian itu
+    disorot (sisa pita meredup, dipotong mengikuti bentuk logo), namanya meletup di samping nomor, dan butir maknanya
+    menyala. Sesudah muncul, nomornya berdenyut dua kali sebagai ajakan.
+  - Tombol kembali ke atas meletup di kiri bawah sesudah bagian atas terlewati.
+  - Yang mengikuti tetikus, letupan ulang logo, dan gulir halus ke baris mati saat gerak dikurangi atau *Hentikan animasi*
+    menyala; balon, sorotan, dan lompatan ke baris tetap berfungsi, tanpa gerak.
 - Semua gerak dimatikan blok `prefers-reduced-motion` di akhir `index.css`.
 
 ### Menu aksesibilitas

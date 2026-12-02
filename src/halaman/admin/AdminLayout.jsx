@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import CariCepat from '../../components/kerangka/CariCepat'
 import Footer, { pintasanDari } from '../../components/kerangka/Footer'
-import KerangkaKerja, { MerekAtas, RemahKerja } from '../../components/kerangka/KerangkaKerja'
+import KerangkaKerja, { MerekAtas, PangkalAtas, RemahKerja } from '../../components/kerangka/KerangkaKerja'
 import Laci from '../../components/kerangka/Laci'
 import MenuAkun from '../../components/kerangka/MenuAkun'
 import MenuAksesibilitas from '../../components/kerangka/MenuAksesibilitas'
@@ -21,7 +21,6 @@ import {
   IconGrid,
   IconInbox,
   IconList,
-  IconMenu,
   IconPrint,
   IconUpload,
   IconUsers,
@@ -136,16 +135,9 @@ export default function AdminLayout({ children }) {
       kakiMenu={superAdmin ? <KeSuperAdmin /> : null}
       kiriAtas={
         <>
-          <button
-            type="button"
-            onClick={() => setLaci(true)}
-            aria-label={t('Buka menu navigasi')}
-            aria-expanded={laci}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-ink transition hover:bg-surface-2 lg:hidden"
-          >
-            <IconMenu size={23} />
-          </button>
-          <MerekAtas beranda="/admin" />
+          <PangkalAtas laci={laci} onLaci={() => setLaci(true)}>
+            <MerekAtas beranda="/admin" />
+          </PangkalAtas>
           <RemahKerja akar={{ ke: '/admin', label: 'Beranda' }} lapis={lapisRemah(menu, jalur)} />
         </>
       }

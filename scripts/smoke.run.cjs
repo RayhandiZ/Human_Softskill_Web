@@ -16,21 +16,24 @@ const SESI = { student: JSON.stringify({ role:'student', studentId:'DEMO-2', ema
                                          initials:'SP', nip:'0312078801', sumber:'MK', semester:1, prodi:'Sistem Informasi' }),
                super:   JSON.stringify({ role:'admin', superAdmin:true, email:'super.admin@umn.ac.id', name:'Super Admin', initials:'SA' }) }
 
-/* Tentang VIBE, halaman yang sama di panel mahasiswa dan dosen. Uji dibangun dengan NODE_ENV development, jadi makna yang
-   kosong tampil sebagai kotak penanda. (?:(?!<\/aside>)[\s\S])*? menjaga pencarian tetap di dalam menu samping. */
+/* Tentang VIBE: halaman khusus tanpa bingkai panel, sama di panel mahasiswa dan dosen. Uji dibangun dengan NODE_ENV
+   development, jadi makna yang kosong akan tampil sebagai kotak penanda. Teks maknanya sendiri tidak dicocokkan kata per
+   kata, supaya uji tidak perlu diganti setiap kali kalimatnya diubah. */
 const isiTentang = (panel) => [
   [/<h1[^>]*>Tentang VIBE<\/h1>/, 'judul halaman Tentang VIBE', true, true],
   [/Values[\s\S]*Intelligence[\s\S]*Behavior[\s\S]*Excellence/, 'empat kata VIBE berurutan'],
   [/Makna nama VIBE/, 'bagian makna nama'],
   // Urutan atribut bebas: React menulis src paling akhir pada <img>.
   [/<img(?=[^>]*src="\/logo-vibe\.png")(?=[^>]*alt="Logo VIBE")[^>]*>/, 'logo VIBE dengan teks alternatif', true, true],
-  [/Makna huruf V belum diisi[\s\S]*Makna huruf E belum diisi/, 'makna huruf yang kosong ditandai saat pengembangan'],
-  [/Makna bentuk pita belum diisi[\s\S]*Makna gradasi toska belum diisi/, 'makna logo yang kosong ditandai saat pengembangan'],
-  // Butir yang sudah diisi: teksnya tampil di bawah namanya dan kotak penandanya hilang. Ganti polanya bila teksnya diubah.
-  [/Huruf V dan B Monogram ini menggabungkan keempat huruf VIBE menjadi dua\./, 'makna huruf V dan B tampil di bawah namanya'],
-  [/Makna huruf V dan B belum diisi/, 'huruf V dan B tidak lagi ditandai kosong', false],
-  [new RegExp('<aside(?:(?!</aside>)[\\s\\S])*?<a(?=[^>]*href="/' + panel + '/tentang")(?=[^>]*aria-current="page")'), 'di dalam kerangka panel: menu samping menandai Tentang VIBE', true, true],
-  [new RegExp('<footer[\\s\\S]*?<a(?=[^>]*href="/' + panel + '/tentang")(?=[^>]*aria-label="Tentang VIBE")'), 'logo VIBE di footer panel menuju halaman ini', true, true],
+  [/slot-makna|belum diisi/, 'semua makna sudah diisi: tidak ada kotak penanda', false, true],
+  [/(?:[\s\S]*?class="makna-isi[^"]*"){7}/, 'ketujuh makna tampil (empat huruf, tiga bagian logo)', true, true],
+  [/<aside/, 'halaman khusus: tanpa menu samping panel', false, true],
+  [/class="tentang-bilah[^"]*"[\s\S]*?>Kembali</, 'bilah atas sendiri dengan tombol Kembali', true, true],
+  [/class="titik-logo/, 'nomor bagian pada gambar logo', true, true],
+  // Pembuka (bagian/PeralihanTentang.jsx) hanya berjalan sesudah tautan diklik; dibuka langsung, bagian atas menyusun sendiri.
+  [/class="tentang-halaman tentang-sendiri tentang-hidup"/, 'dibuka langsung: bagian atas menyusun sendiri', true, true],
+  [/peralihan-tentang/, 'tirai pembuka tidak tampil sebelum ada klik', false, true],
+  [new RegExp('href="/' + panel + '/tentang"'), 'tidak ada tautan ke dirinya sendiri', false, true],
 ]
 
 const ISI = {
@@ -545,6 +548,33 @@ const RUTE = [
     for (const [ket, ok, rinci] of wajib) {
       console.log('       ' + (ok ? 'v ' : 'x ') + ket + (ok || rinci === undefined ? '' : '  → ' + rinci))
     }
+  }
+
+  /* ------------------ menu samping yang bisa disembunyikan ----------------- */
+  console.log('')
+  /* Keempat panel: tombol garis tiga di sebelah logo menu samping menyembunyikannya, dan tombol garis tiga di pangkal bilah
+     atas menampilkannya lagi. Lihat README.md › Panel kerja. */
+  for (const [peran, rute] of [['student', '/mahasiswa'], ['dosen', '/dosen'], ['admin', '/admin'], ['super', '/super']]) {
+    w.localStorage.setItem('sk5c.session', SESI[peran])
+    const h = await mod.ujiMenuSamping(rute)
+    const wajib = [
+      ['tombol sembunyikan di menu samping dan tombol tampilkan di bilah atas', h.adaTombol],
+      ['kedua tombol menunjuk menu samping (aria-controls)', h.tersambung],
+      ['tombol tampilkan hanya untuk layar lebar', h.tampilkanLayarLebarSaja],
+      ['awalnya menu tampil dan isi bergeser selebar menu', h.awalTampil],
+      ['transisi terpasang selama bergeser', h.bergeser],
+      ['sesudah disembunyikan isi selebar layar dan menu inert', h.tersembunyi && h.menuInert],
+      ['pilihan tersimpan', h.tersimpan],
+      ['fokus pindah ke tombol di bilah atas', h.fokusKeBilahAtas],
+      ['tampil lagi sesudah tombol bilah atas ditekan', h.tampilLagi],
+      ['pilihan tersimpan dihapus', h.pilihanDihapus],
+      ['fokus kembali ke tombol di menu samping', h.fokusKeMenuSamping],
+      ['transisi dicabut sesudah geseran selesai', h.transisiDicabut],
+    ]
+    const rusak = wajib.filter(([, ok]) => !ok)
+    gagal += rusak.length
+    console.log((rusak.length ? 'GAGAL  ' : 'OK     ') + 'menu samping disembunyikan ' + rute)
+    for (const [ket, ok] of wajib) console.log('       ' + (ok ? 'v ' : 'x ') + ket)
   }
 
   /* Kaca hanya untuk navigasi panel dosen, mahasiswa, Kemahasiswaan (termasuk portal pencarian cepatnya, .portal-admin), dan

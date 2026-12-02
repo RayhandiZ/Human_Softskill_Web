@@ -5,6 +5,8 @@ export const EN = {
   'Menu navigasi': 'Navigation menu',
   'Buka menu navigasi': 'Open navigation menu',
   'Tutup menu navigasi': 'Close navigation menu',
+  'Sembunyikan menu samping': 'Hide side menu',
+  'Tampilkan menu samping': 'Show side menu',
   'Menu mahasiswa': 'Student menu',
   'Menu akun': 'Account menu',
   'Pilih bahasa': 'Choose language',
@@ -71,7 +73,6 @@ export const EN = {
     'The name VIBE is made from the first letters of four English words.',
   'Logo VIBE': 'The VIBE logo',
   'Monogram huruf V dan B berbentuk pita bergradasi toska.': 'A monogram of the letters V and B, shaped as a ribbon in a teal gradient.',
-  'Makna logo': 'What the logo means',
   /* Lupa kata sandi lewat email (16 Nov 2026): halaman /lupa-sandi dan /atur-sandi, pesan src/server/lupaSandi.js, dan label
      ATUR_ULANG_SANDI di Log Aktivitas. */
   'Lupa kata sandi': 'Forgot password',
@@ -419,6 +420,15 @@ export const EN = {
   'Untuk pertanyaan yang butuh lampiran': 'For questions that need an attachment',
 
   /* Asisten VIBE di tombol bantuan (src/components/kerangka/AsistenVibe.jsx). Galatnya datang dari src/server/asisten.js. */
+  // Halaman khusus Tentang VIBE (src/halaman/tentang/TentangVibe.jsx).
+  'Kembali': 'Back',
+  'Gulir untuk mengenal VIBE': 'Scroll to get to know VIBE',
+  'Empat huruf VIBE': 'The four letters of VIBE',
+  '{kata}: lihat maknanya': '{kata}: see its meaning',
+  'Putar ulang animasi logo': 'Replay the logo animation',
+  'Arahkan atau ketuk nomor pada logo untuk menyorot bagiannya.': 'Point at or tap a number on the logo to highlight that part.',
+  'Kembali ke atas': 'Back to top',
+
   'Asisten VIBE': 'VIBE Assistant',
   'Tanya soal VIBE dan nilaimu': 'Ask about VIBE and your grades',
   'Tanya soal VIBE dan nilai kelas Anda': 'Ask about VIBE and your class grades',

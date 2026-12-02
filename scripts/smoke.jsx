@@ -294,6 +294,48 @@ export async function ujiMenuHp(rute) {
   return hasil
 }
 
+/**
+ * Menu samping yang bisa disembunyikan (mulai 1024px; README.md › Panel kerja), dengan benar-benar menekan kedua
+ * tombolnya: kelas akar panel dan menu samping, pilihan yang tersimpan, dan fokus yang pindah ke tombol yang tetap
+ * terlihat. Geserannya sendiri (CSS) diperiksa di peramban sungguhan, bukan di sini.
+ */
+export async function ujiMenuSamping(rute) {
+  const { el, lepas } = await pasang(rute)
+  const akar = () => el.querySelector('.akar-a11y')?.className ?? ''
+  const menu = () => el.querySelector('aside#menu-samping')
+  const lebarMenu = /(?:^| )lg:pl-\[2(?:64|72)px\](?: |$)/
+  const tunggu = (ms) => act(async () => { await new Promise((r) => setTimeout(r, ms)) })
+  const hasil = {}
+
+  const sembunyikan = menu()?.querySelector('button[aria-label="Sembunyikan menu samping"]')
+  const tampilkan = () => el.querySelector('header button[aria-label="Tampilkan menu samping"]')
+  hasil.adaTombol = !!sembunyikan && !!tampilkan()
+  hasil.tersambung = [sembunyikan, tampilkan()].every((b) => b?.getAttribute('aria-controls') === 'menu-samping')
+  const kelasTampilkan = tampilkan()?.className.split(' ') ?? []
+  hasil.tampilkanLayarLebarSaja = kelasTampilkan.includes('hidden') && kelasTampilkan.includes('lg:grid')
+  hasil.awalTampil = lebarMenu.test(akar()) && !/samping-sembunyi/.test(akar()) && !menu()?.hasAttribute('inert')
+
+  await klik(sembunyikan)
+  hasil.bergeser = /(?:^| )samping-bergeser(?: |$)/.test(akar())
+  await tunggu(20)
+  hasil.tersembunyi = /(?:^| )samping-sembunyi(?: |$)/.test(akar()) && !lebarMenu.test(akar())
+  hasil.menuInert = !!menu()?.hasAttribute('inert') && menu().className.split(' ').includes('invisible')
+  hasil.tersimpan = window.localStorage.getItem('sk5c.menuSamping') === 'sembunyi'
+  hasil.fokusKeBilahAtas = document.activeElement?.id === 'tampilkan-menu-samping'
+
+  await klik(tampilkan())
+  await tunggu(20)
+  hasil.tampilLagi = lebarMenu.test(akar()) && !/samping-sembunyi/.test(akar()) && !menu()?.hasAttribute('inert')
+  hasil.pilihanDihapus = window.localStorage.getItem('sk5c.menuSamping') === null
+  hasil.fokusKeMenuSamping = document.activeElement?.id === 'sembunyikan-menu-samping'
+  // Kelas transisi dicabut sesudah geseran (400ms), supaya ganti ukuran layar tidak ikut menggeser isi.
+  await tunggu(450)
+  hasil.transisiDicabut = !/samping-bergeser/.test(akar())
+
+  lepas()
+  return hasil
+}
+
 /** Kaca panel dosen: kelas yang dipakai index.css ada pada unsur yang berkaca, dan isi halaman tidak memakainya. */
 export async function ujiKacaDosen() {
   const { el, lepas } = await pasang('/dosen')
