@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { LABEL_PERAN, panelPengguna, roleFromEmail, useAuth } from '../../lib/auth'
@@ -6,16 +6,21 @@ import { IconAlert, IconArrowRight, IconEye, IconEyeOff } from '../../components
 import KerangkaMasuk from '../../components/kerangka/KerangkaMasuk'
 import { useTeks } from '../../lib/bahasa'
 import { useJudulTab } from '../../lib/judulTab'
+import { PENDAFTARAN, rapikanEmail } from '../../lib/daftar'
+import FormDaftar from './bagian/FormDaftar'
 
 export default function Masuk() {
   const { user, login } = useAuth()
   const t = useTeks()
-  useJudulTab(t('Masuk'))
   const router = useRouter()
   const [form, setForm] = useState({ email: '', password: '' })
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // Email awal formulir pendaftaran selama kartunya menjadi formulir itu (30 Nov 2026); null selama kartunya kartu masuk.
+  const [emailDaftar, setEmailDaftar] = useState(null)
+  const isianEmail = useRef(null)
+  useJudulTab(t(emailDaftar === null ? 'Masuk' : 'Daftar akun mahasiswa'))
 
   useEffect(() => {
     if (user) router.replace(panelPengguna(user))
@@ -41,6 +46,27 @@ export default function Masuk() {
 
   const detected = form.email.includes('@') ? roleFromEmail(form.email) : null
 
+  // Email yang sudah diketik ikut terbawa ke formulir pendaftaran.
+  function bukaPendaftaran() {
+    setError('')
+    setEmailDaftar(rapikanEmail(form.email))
+  }
+
+  // Kembali dari pendaftaran, misalnya karena emailnya salah ketik: emailnya tetap terisi dan langsung bisa diperbaiki.
+  function kembali(email) {
+    setEmailDaftar(null)
+    setForm({ email, password: '' })
+    requestAnimationFrame(() => isianEmail.current?.focus())
+  }
+
+  if (emailDaftar !== null) {
+    return (
+      <KerangkaMasuk tinggi>
+        <FormDaftar email={emailDaftar} onKembali={kembali} />
+      </KerangkaMasuk>
+    )
+  }
+
   return (
     // Latar, panel kiri, dan judul VIBE ada di KerangkaMasuk, bersama halaman lupa dan atur kata sandi.
     <KerangkaMasuk>
@@ -50,15 +76,16 @@ export default function Masuk() {
               {t('Masuk')}
             </h2>
             <p className="mt-2 text-[14px] text-white/80">
-              {t('Masuk menggunakan akun SSO kampus.')}
+              {t('Masuk menggunakan akun kampus')}
             </p>
 
-            <form onSubmit={onSubmit} className="mt-8 space-y-5" noValidate>
+            <form onSubmit={onSubmit} className="mt-6 space-y-5" noValidate>
               <div>
                 <label htmlFor="email" className="mb-2 block text-[13px] font-bold text-ink">
                   {t('Alamat email')}
                 </label>
                 <input
+                  ref={isianEmail}
                   id="email"
                   type="email"
                   autoComplete="username"
@@ -71,7 +98,7 @@ export default function Masuk() {
 
               <div>
                 <div className="mb-2 flex items-baseline justify-between">
-                  <label htmlFor="password" className="mb-2 block text-[13px] font-bold text-ink">
+                  <label htmlFor="password" className="block text-[13px] font-bold text-ink">
                     {t('Kata sandi')}
                   </label>
 
@@ -142,6 +169,21 @@ export default function Masuk() {
                 {busy ? null : <IconArrowRight size={17} className="panah-masuk" />}
               </button>
             </form>
+
+            {/* Warna dan ukurannya sama dengan Lupa kata sandi?. Margin bawah negatif memakai sebagian padding kartu: di laptop
+                1366×657 sisa tingginya hanya belasan piksel, lebih dari itu kartunya menempel ke kutipan di atasnya. */}
+            {PENDAFTARAN.buka ? (
+              <div className="-mb-3 mt-1 text-center sm:-mb-4 sm:mt-2">
+                <button
+                  type="button"
+                  onClick={bukaPendaftaran}
+                  disabled={busy}
+                  className="inline-flex min-h-[44px] items-center text-[12.5px] font-semibold text-brand-ink hover:underline sm:min-h-[24px]"
+                >
+                  {t('Belum memiliki akun? Daftar')}
+                </button>
+              </div>
+            ) : null}
           </div>
     </KerangkaMasuk>
   )

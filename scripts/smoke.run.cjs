@@ -359,7 +359,7 @@ const RUTE = [
 ;(async () => {
   const bundle = require('./bundle.cjs')
   const mod = require(bundle('smoke.jsx', '.smoke.cjs', { platform: 'browser', format: 'cjs', loader: { '.jsx': 'jsx' }, jsx: 'automatic' }))
-  const { render, daftarUji, ujiMenuHp, ujiAspek, ujiRingkasHp, ujiPeta, ujiRiwayat, ujiLoncengAdmin, ujiPembaruanAdmin, ujiSasaranInput, ujiKeputusanKoreksi, ujiSasaranDanTanda, ujiPenyuntingFoto, ujiLihatFoto, ujiSegarkanData, ujiLaciAdmin, ujiStatusData, ujiLipatOverview, ujiAlurDosen, ujiLayarUnggah, ujiBahasa, ujiSeretBahasa, ujiLayanan, ujiPanelLain, ujiKamus, ujiOtomatis, ujiStatusPolos, ujiCetakTranskrip, ujiTandaDraft, ujiTrenSemester, ujiKurva, ujiPerkembangan, ujiPenandaMenu, ujiSertifikat, ujiSertifikatAdmin, ujiAlurSertifikat,ujiAngkatan, ujiKurikulum, ujiSuperAdmin, ujiPanelSuper, ujiRincianLog, ujiSakelarWewenang, ujiMatriksWewenang, ujiSyaratSertifikat, ujiMataSandi, ujiBahasaMasuk, ujiPenilaian, perAngkatan, BATAS_BARIS_ASPEK } = mod
+  const { render, daftarUji, ujiMenuHp, ujiAspek, ujiRingkasHp, ujiPeta, ujiRiwayat, ujiLoncengAdmin, ujiPembaruanAdmin, ujiSasaranInput, ujiKeputusanKoreksi, ujiSasaranDanTanda, ujiPenyuntingFoto, ujiLihatFoto, ujiSegarkanData, ujiLaciAdmin, ujiStatusData, ujiLipatOverview, ujiAlurDosen, ujiLayarUnggah, ujiBahasa, ujiSeretBahasa, ujiLayanan, ujiPanelLain, ujiKamus, ujiOtomatis, ujiStatusPolos, ujiCetakTranskrip, ujiTandaDraft, ujiTrenSemester, ujiKurva, ujiPerkembangan, ujiPenandaMenu, ujiSertifikat, ujiSertifikatAdmin, ujiAlurSertifikat,ujiAngkatan, ujiKurikulum, ujiSuperAdmin, ujiPanelSuper, ujiRincianLog, ujiSakelarWewenang, ujiMatriksWewenang, ujiSyaratSertifikat, ujiMataSandi, ujiDaftar, ujiBahasaMasuk, ujiPenilaian, perAngkatan, BATAS_BARIS_ASPEK } = mod
   let gagal = 0
 
   /* ----------------------------- tanpa data ------------------------------ */
@@ -1528,6 +1528,10 @@ const RUTE = [
     ['pencarian NIP menyisakan dosen itu', ps.cariAkun],
     ['Ubah kelas dosen: prodi dosen terpilih, Kelas A bisa ditambah lalu tidak ditawarkan lagi, dan bisa dilepas', ps.pilihKelasDosen],
     ['akun super admin (milik sendiri) tidak bisa dicabut', ps.superTidakBisaDicabut],
+    ['Ubah data dosen: isian lengkap tanpa kolom alasan, simpan mati tanpa perubahan atau bila kosong, hanya yang diubah tersimpan', ps.ubahDataDosen],
+    ['Ubah data admin: hanya email, email akun lain ditolak dengan pesannya', ps.ubahDataAdmin],
+    ['Ubah data mahasiswa: NIM dan email berganti, NIM kembar ditolak, fokus kembali ke tombolnya', ps.ubahDataMahasiswa],
+    ['Ubah data mahasiswa bernilai: prodi dan angkatan hanya ditampilkan', ps.ubahDataBernilai],
     ['tab Mahasiswa: NIM, prodi, dan angkatan tampil, pencarian NIM jalan, akses bisa dicabut', ps.aksesMahasiswa],
     ['izin lihat data master: hanya di baris admin biasa, butuh alasan, lalu lencananya muncul', ps.beriIzinMaster],
     ['akses angkatan: panel di baris admin biasa, centang = terlihat (Semester 1–3 tercentang, yang lewat kosong), simpan butuh perubahan dan alasan', ps.panelAksesAngkatan],
@@ -1652,6 +1656,38 @@ const RUTE = [
   gagal += rusakMs.length
   console.log((rusakMs.length ? 'GAGAL  ' : 'OK     ') + 'Mata kata sandi di halaman masuk')
   for (const [ket, ok] of cekMs) console.log('       ' + (ok ? 'v ' : 'x ') + ket)
+
+  /* Pendaftaran mahasiswa: formulirnya dibuka dari kalimat Daftar; email student yang belum terdaftar diberi peringatan. */
+  const df = await ujiDaftar()
+  const cekDf = [
+    ['berjalan tanpa galat', !df.galat, df.galat],
+    ['halaman masuk: "Masuk" dan "Masuk menggunakan akun kampus"', df.tulisanMasuk],
+    ['"Belum memiliki akun? Daftar" segaya dengan Lupa kata sandi?', df.kalimatDaftar],
+    ['bahasa Indonesia: tanpa kata "Register" di kartunya', df.tanpaInggris],
+    ['kalimat Daftar membuka formulir kosong tanpa bertanya ke server, judulnya difokus', df.daftarMembuka],
+    ['Kembali dari formulir kosong: halaman masuk tampil lagi', df.daftarKembali],
+    ['kalimat Daftar mati selama masuk diverifikasi', df.daftarMenunggu],
+    ['email lain tetap wajib berkata sandi', df.lainTetapWajibSandi],
+    ['email lain yang tidak terdaftar tidak ditawari mendaftar', df.lainTidakDitawari],
+    ['email student belum terdaftar, dengan atau tanpa kata sandi: peringatan di bawah kata sandi, formulir tidak terbuka sendiri', df.peringatan],
+    ['dari peringatan itu kalimat Daftar membuka formulir: emailnya terbawa, peringatannya tidak, judulnya difokus', df.formMuncul],
+    ['keterangan hanya email student menempel pada kolom emailnya', df.keteranganEmail],
+    ['Kembali ke halaman masuk: emailnya tetap terisi dan difokus', df.kembali],
+    ['angkatan yang sudah disahkan tidak ditawarkan', df.angkatanTersaring],
+    ['program studi bisa dipilih', df.prodiLengkap],
+    ['tiap isian yang salah ditahan dengan pesannya, tanpa dikirim ke server', df.pesanIsian, df.pesanRinci],
+    ['galat server tampil dan formulir bisa dikirim lagi', df.galatServer],
+    ['yang dikirim hanya isian formulir, tanpa ulangan kata sandi', df.isiKiriman],
+    ['Tampilkan kata sandi membuka kedua kolom', df.tampilkanSandi],
+    ['berhasil: langsung masuk ke panel mahasiswa', df.langsungMasuk],
+    ['pendaftaran ditutup: email student tanpa kata sandi tidak dikirim', df.ditutup],
+    ['pendaftaran ditutup: kalimat Daftar tidak ada', df.daftarDitutup],
+    ['halaman masuk, peringatan, dan formulirnya berbahasa Inggris saat bahasanya Inggris', df.inggris],
+  ]
+  const rusakDf = cekDf.filter(([, ok]) => !ok)
+  gagal += rusakDf.length
+  console.log((rusakDf.length ? 'GAGAL  ' : 'OK     ') + 'Pendaftaran mahasiswa di halaman masuk')
+  for (const [ket, ok, rinci] of cekDf) console.log('       ' + (ok ? 'v ' : 'x ') + ket + (!ok && rinci ? '  → ' + rinci : ''))
 
   const bm = await ujiBahasaMasuk()
   const cekBm = [

@@ -18,6 +18,16 @@ export async function catatLog(tx, { aktorId, aksi, target, rincian }) {
   })
 }
 
+/** Hanya kunci yang berubah, untuk rincian log: { sebelum, sesudah, berubah }. */
+export function bedaIsi(lama, baru) {
+  const kunci = Object.keys(baru).filter((k) => baru[k] !== lama[k])
+  return {
+    sebelum: Object.fromEntries(kunci.map((k) => [k, lama[k]])),
+    sesudah: Object.fromEntries(kunci.map((k) => [k, baru[k]])),
+    berubah: kunci.length > 0,
+  }
+}
+
 /* ------------------------------- membaca log ------------------------------ */
 
 // Halaman Log Aktivitas membaca dua tabel dengan bentuk pencarian yang sama, jadi satu fungsi melayani
@@ -48,6 +58,8 @@ export const AKSI_LOG = [
   'ARSIPKAN_TINDAKAN_WEWENANG',
   'PULIHKAN_TINDAKAN_WEWENANG',
   'TAMBAH_AKUN',
+  // Mahasiswa mendaftar sendiri dari halaman masuk (daftarMahasiswa di daftar.js); pelakunya akun itu.
+  'DAFTAR_AKUN',
   'UBAH_AKUN',
   'HAPUS_AKUN',
   // Mahasiswa atau dosen mengganti kata sandinya lewat tautan lupa kata sandi (aturSandi di lupaSandi.js); pelakunya akun itu.

@@ -68,6 +68,7 @@ const LABEL_RINCIAN = {
   nama: 'Nama',
   nim: 'NIM',
   nip: 'NIP',
+  jabatan: 'Jabatan',
   prodi: 'Program studi',
   kelas: 'Kelas',
   fakultas: 'Fakultas',

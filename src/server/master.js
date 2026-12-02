@@ -1,6 +1,7 @@
 import { db } from './db.js'
 import { ambilKurikulum, ambilPeriode } from './kurikulum.js'
 import { ambilWewenang } from './wewenang.js'
+import { pendaftaranBuka } from './daftar.js'
 
 /* --------------------------------------------------------------------------
    Data master dari basis data — angkatan, fakultas, dan program studi —
@@ -63,5 +64,5 @@ export async function ambilMaster() {
     }),
   ])
 
-  return { ...dasar, kurikulum, periode, wewenang }
+  return { ...dasar, kurikulum, periode, wewenang, pendaftaran: pendaftaranBuka() }
 }

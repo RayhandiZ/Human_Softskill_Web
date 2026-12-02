@@ -60,6 +60,7 @@ Butuh Node.js 22.23.4 atau lebih baru di jalur 22 (atau 24 LTS) dan MySQL, misal
    | `AUTH_SECRET` | kunci acak untuk menandatangani cookie sesi |
    | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_PENGIRIM` | pengirim email lupa kata sandi. Tanpa `SMTP_HOST`, `next dev` mencetak emailnya di konsol server |
    | `APP_URL` | alamat situs untuk tautan di email, wajib di produksi |
+   | `PENDAFTARAN_MAHASISWA` | `buka` membuka pendaftaran mahasiswa di produksi. Di `next dev` selalu terbuka |
    | `COSMOSIN_API_KEY` | kunci [cosmosin.io](https://cosmosin.io) untuk Asisten VIBE. Tanpa ini asisten menjawab "belum disiapkan" |
    | `COSMOSIN_MODEL` | tidak wajib; model CosmosIn untuk Asisten VIBE, bawaannya `deepseek-v4-flash` |
 
@@ -349,7 +350,25 @@ komponen di `curriculum.js` berstatus `resmi`, jadi sakelar ini tidak berpengaru
 ### Masuk
 
 Email dan kata sandi diperiksa ke tabel `Pengguna` (bcrypt), dan peran dibaca dari basis data, bukan ditebak dari domain
-email. Email yang tidak terdaftar dan kata sandi yang salah dijawab dengan pesan yang sama.
+email. Email yang tidak terdaftar dan kata sandi yang salah dijawab dengan pesan yang sama, kecuali email student yang belum
+terdaftar (lihat Pendaftaran mahasiswa).
+
+#### Pendaftaran mahasiswa
+
+Selama VIBE belum tersambung ke sistem kampus, mahasiswa membuat akunnya sendiri. Formulirnya dibuka di kartu yang sama lewat
+kalimat *Belum memiliki akun? Daftar* di bawah tombol Masuk (Inggris: *Register*). Kalimatnya hanya tampil selama pendaftaran
+dibuka, dan email yang sudah diketik ikut terbawa. Email `@student.umn.ac.id` yang belum terdaftar tidak membuka formulir itu:
+`/api/masuk` menjawab 404, dengan atau tanpa kata sandi, dan peringatan merahnya tampil di bawah kata sandi. Kode:
+`src/server/daftar.js`, `src/lib/daftar.js` (aturan isian, dipakai layar dan server), `src/halaman/akun/bagian/FormDaftar.jsx`.
+
+- Isiannya email student, nama lengkap, NIM (11 angka), program studi, angkatan, dan kata sandi (8 sampai 72 byte). Berhasil
+  berarti langsung masuk (`POST /api/daftar`), tercatat `DAFTAR_AKUN`. Perannya selalu mahasiswa, tanpa kelas.
+- Angkatan yang sudah disahkan atau belum dimulai ditolak. Begitu juga email dan NIM yang sudah dipakai, serta NIM yang masih
+  disebut usulan atau permintaan yang menunggu.
+- Email dosen dan admin yang tidak terdaftar tetap dijawab dengan pesan yang sama seperti kata sandi salah.
+- **Kepemilikan email belum dibuktikan** lewat tautan dan NIM diketik sendiri. Karena itu di produksi pendaftaran tertutup,
+  kecuali `PENDAFTARAN_MAHASISWA=buka` di `.env`. Batas per alamat jaringan: 30 per menit, 300 per hari.
+- Mencabut akses memblokir pendaftaran ulang dengan email itu. Menghapus akun tidak: mahasiswanya bisa mendaftar lagi.
 
 #### Lupa kata sandi
 
@@ -572,8 +591,8 @@ Angkatan, fakultas, program studi, kelas, dan mahasiswa ada di `/admin/data-mast
   bisa menghapus.
 - Admin biasa boleh **melihat** setelah diberi izin di Akses Pengguna (`Pengguna.kelolaMaster`) atau setelah permintaan
   aksesnya disetujui.
-- NIM tidak bisa diubah. Prodi dan angkatan mahasiswa hanya bisa diubah selama ia belum punya data. Angkatan terkunci menolak
-  mahasiswa baru.
+- NIM hanya bisa diubah dari Akses Pengguna. Prodi dan angkatan mahasiswa hanya bisa diubah selama ia belum punya data.
+  Angkatan terkunci menolak mahasiswa baru.
 - Setiap prodi punya kelas (misalnya Kelas A dan B). Mahasiswa masuk satu kelas di prodinya; dosen melihat mahasiswa menurut
   kelas yang diampunya (lihat Kelas dosen).
 - Isi seed: 4 fakultas dan 14 program studi S1 dan D3. Program magister tidak disertakan.
@@ -747,12 +766,21 @@ Semua angkanya dihitung dari data yang termuat; tidak ada delta atau tren tanpa 
 
 #### Akses Pengguna
 
-`src/halaman/super/AksesPengguna.jsx` dan `src/server/akses.js`, tiga tab: Dosen, Admin, Mahasiswa. Semua tindakan
-beralasan minimal 10 karakter dan tercatat.
+`src/halaman/super/AksesPengguna.jsx` dan `src/server/akses.js`, tiga tab: Dosen, Admin, Mahasiswa. Semua tindakan tercatat.
+Tambah akun, Ubah data, dan Kelas dosen tanpa alasan; yang lain beralasan minimal 10 karakter.
 
 - **Cabut dan pulihkan akses** (`POST /api/akses/ubah`, `UBAH_AKSES`): akun nonaktif ditolak di setiap permintaan, jadi sesinya
   langsung berakhir. Datanya tidak disentuh. Akun sendiri dan akun `SUPER_ADMIN` tidak bisa dicabut.
 - **Tambah akun** (`POST /api/akses/tambah`, `TAMBAH_AKUN`).
+- **Ubah data** (`POST /api/akses/data`, `UBAH_AKUN`, `src/server/ubahAkun.js`): mahasiswa nama, NIM, email, prodi, angkatan,
+  dan kelas; dosen nama, NIP, jabatan, dan email; admin email. Data Master memakai fungsi yang sama untuk mahasiswa, tanpa NIM
+  dan tetap beralasan.
+  - Layar hanya mengirim isian yang diubah. Email, NIM, dan NIP yang sudah dipakai akun lain ditolak 409.
+  - Ganti NIM ikut mengganti NIM di usulan nilai dosen, dan ditolak 409 selama ada permintaan menunggu yang memuat NIM lama
+    atau barunya, supaya nilainya tidak masuk ke mahasiswa lain.
+  - Ganti email mematikan tautan lupa kata sandi yang belum dipakai. Kata sandi dan sesinya tetap.
+  - Log lama tetap memuat NIM dan email saat itu. Lonceng admin mengikuti riwayat emailnya (`sasaranAkun()` di
+    `notifikasi.js`).
 - **Hapus akun** (`POST /api/akses/hapus`, `HAPUS_AKUN`), hanya untuk akun yang aksesnya sudah dicabut:
   - Mahasiswa dan dosen boleh dihapus walau sudah punya data; ini aturan sementara sampai ditetapkan bersama back-end.
   - Data mahasiswa ikut terhapus; nilai yang pernah dimasukkan dosen tetap ada.
@@ -998,6 +1026,7 @@ Ada di keempat panel (`src/components/kerangka/MenuAksesibilitas.jsx`), dengan s
 
 - **Back-end:** `semesterDari()` di `src/server/muat.js` masih menerima nilai Semester 1 untuk angkatan yang belum mulai bila
   dikirim langsung ke API.
+- **Pendaftaran mahasiswa:** belum ada verifikasi email, persetujuan, atau pencocokan NIM dengan daftar mahasiswa kampus.
 - **Lupa kata sandi:** sesi lama tidak dicabut saat sandi diganti, dan belum ada batas per alamat IP.
 - **Akses angkatan:** admin belum bisa meminta aksesnya sendiri, dan tab Aktivitas di Log belum disaring per angkatan.
 - **Hapus akun mahasiswa:** riwayat nilainya tampil tanpa NIM dan nama di Log Aktivitas, dan masih terlihat admin yang

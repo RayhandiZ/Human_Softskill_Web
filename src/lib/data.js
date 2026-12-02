@@ -1,5 +1,6 @@
 import { CONFIG, subscribeConfig } from './config.js'
 import { AREA, CLUSTER, getAspekList, getKomponen, isiKurikulum } from './curriculum.js'
+import { PENDAFTARAN } from './daftar.js'
 import { pasangPadananData } from './kamusData.js'
 import { RUBRIK, hitungTranskrip, hurufMutu } from './scoring.js'
 import { pasangWewenang } from './wewenang.js'
@@ -220,7 +221,8 @@ export function programStudi(faculty = 'Semua') {
 
 export const MASTER_AWAL = { angkatan: ANGKATAN_AWAL, fakultas: FAKULTAS_AWAL }
 
-export function isiMaster({ angkatan, fakultas, kurikulum, periode, wewenang } = {}) {
+export function isiMaster({ angkatan, fakultas, kurikulum, periode, wewenang, pendaftaran } = {}) {
+  if (pendaftaran !== undefined) PENDAFTARAN.buka = pendaftaran === true
   // null = basis data belum menyimpan periode: kembali ke bawaan dari kode.
   if (periode !== undefined) pasangPeriode(periode)
   // Sakelar wewenang yang ditutup Super Admin (src/lib/wewenang.js); null = tidak terbaca, semuanya terbuka di layar.

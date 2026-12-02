@@ -1,8 +1,9 @@
 import { db } from './db.js'
 import { GalatApi } from './api.js'
-import { catatLog } from './log.js'
+import { bedaIsi, catatLog } from './log.js'
 import { ambilAngkatanProdi } from './master.js'
-import { ALASAN_MIN, cariKelas, cariProdi, rapikanNamaKelas, tambahAkun, wajib } from './akses.js'
+import { ALASAN_MIN, rapikanNamaKelas, tambahAkun, wajib } from './akses.js'
+import { ubahDataAkun } from './ubahAkun.js'
 import { PERIODE_AKTIF } from '../lib/data.js'
 
 // Menambah dan mengubah data master: angkatan, fakultas, prodi, kelas, dan mahasiswa. Hanya untuk super admin (penjaga
@@ -15,7 +16,6 @@ import { PERIODE_AKTIF } from '../lib/data.js'
 const SEMESTER_MASUK = { Ganjil: 'GANJIL', Genap: 'GENAP' }
 const TAHUN_MIN = 2000
 const JENJANG = ['S1', 'D3']
-const EMAIL_SAH = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const BATAS_NAMA_EN = 191 // panjang kolom namaEn dan labelEn
 
 /** Alasan perubahan, wajib untuk setiap `ubah` supaya Log Aktivitas menjelaskan kenapa data master berubah. */
@@ -38,16 +38,6 @@ function pilihAksi(isi, tambah, ubah) {
   if (isi?.aksi === 'tambah') return tambah
   if (isi?.aksi === 'ubah') return ubah
   throw new GalatApi('Aksi harus "tambah" atau "ubah".')
-}
-
-/** Hanya kunci yang berubah, untuk rincian log: { sebelum, sesudah }. */
-function bedaIsi(lama, baru) {
-  const kunci = Object.keys(baru).filter((k) => baru[k] !== lama[k])
-  return {
-    sebelum: Object.fromEntries(kunci.map((k) => [k, lama[k]])),
-    sesudah: Object.fromEntries(kunci.map((k) => [k, baru[k]])),
-    berubah: kunci.length > 0,
-  }
 }
 
 /* ---------------------------------- angkatan ---------------------------------- */
@@ -412,98 +402,17 @@ async function aturAnggotaKelas(pengguna, { prodi, kelas, nim, alasan }) {
 
 // Tambah memakai tambahAkun() di akses.js (akun + data mahasiswa + log TAMBAH_AKUN), jadi aturannya sama persis
 // dengan Akses Pengguna super admin, termasuk penolakan angkatan terkunci. Ubah mencakup nama, email, prodi, angkatan,
-// dan kelas; NIM tidak bisa diubah karena UsulanEntri menyambung ke mahasiswa lewat teks NIM, bukan id, sehingga
-// riwayat usulan dosen akan putus. Pindah prodi atau angkatan hanya selama mahasiswanya belum punya data penilaian:
-// pindah angkatan menggeser semesternya, dan pindah prodi memindahkannya ke dosen lain. Pindah kelas di prodi yang sama
-// selalu boleh (13 Nov 2026): nilainya tetap, yang berubah hanya dosen yang melihatnya.
+// dan kelas lewat ubahDataAkun() di ubahAkun.js, sama dengan Akses Pengguna; NIM hanya diubah dari sana. Pindah prodi atau
+// angkatan hanya selama mahasiswanya belum punya data penilaian. Pindah kelas di prodi yang sama selalu boleh (13 Nov 2026):
+// nilainya tetap, yang berubah hanya dosen yang melihatnya.
 
 export const kelolaMahasiswa = (pengguna, isi = {}) =>
   pilihAksi(isi, (p, i) => tambahAkun(p, { ...i, peran: 'mahasiswa' }), ubahMahasiswa)(pengguna, isi)
 
-/** Data penilaian yang sudah menempel pada mahasiswa, sebagai [keterangan, jumlah] yang jumlahnya lebih dari nol. */
-async function dataPenilaian(m) {
-  const hitung = [
-    ['nilai', db.nilai.count({ where: { mahasiswaId: m.id } })],
-    ['pengumpulan', db.pengumpulan.count({ where: { mahasiswaId: m.id } })],
-    ['pengajuan koreksi', db.pengajuanKoreksi.count({ where: { mahasiswaId: m.id } })],
-    ['permintaan sertifikat', db.permintaanSertifikat.count({ where: { mahasiswaId: m.id } })],
-    ['penguncian aspek', db.penguncian.count({ where: { mahasiswaId: m.id } })],
-    ['usulan nilai dosen', db.usulanEntri.count({ where: { nim: m.nim } })],
-  ]
-  const jumlah = await Promise.all(hitung.map(([, n]) => n))
-  return hitung.map(([ket], i) => [ket, jumlah[i]]).filter(([, n]) => n > 0)
-}
-
 async function ubahMahasiswa(pengguna, { nim, nama, email, prodi, angkatanId, kelas, alasan }) {
   const teksAlasan = alasanUbah(alasan)
-  const m = await db.mahasiswa.findUnique({
-    where: { nim: wajib(nim, 'NIM') },
-    include: { pengguna: true, prodi: true, angkatan: true, kelas: true },
-  })
+  const m = await db.mahasiswa.findUnique({ where: { nim: wajib(nim, 'NIM') }, select: { penggunaId: true } })
   if (!m) throw new GalatApi('Mahasiswa dengan NIM itu tidak ditemukan.', 404)
-
-  const emailBaru = email == null ? m.pengguna.email : wajib(email, 'Email').toLowerCase()
-  if (!EMAIL_SAH.test(emailBaru)) throw new GalatApi('Format email tidak valid.')
-  const prodiId = prodi == null || prodi === m.prodi.nama ? m.prodiId : await cariProdi(prodi)
-  const prodiNama = prodiId === m.prodiId ? m.prodi.nama : String(prodi).trim()
-  const tujuan =
-    angkatanId == null || angkatanId === m.angkatanId
-      ? m.angkatan
-      : await db.angkatan.findUnique({ where: { id: wajib(angkatanId, 'Angkatan') } })
-  if (!tujuan) throw new GalatApi('Angkatan tidak ditemukan.')
-  // Kelas tidak dikirim: tetap, kecuali pindah prodi (kelas lamanya milik prodi lama, jadi dikosongkan). Kelas kosong:
-  // keluar dari kelas. Selain itu harus kelas di prodi (barunya).
-  const kelasBaru =
-    kelas === undefined ? (prodiId === m.prodiId ? m.kelas : null) : await cariKelas(prodiId, prodiNama, kelas)
-
-  const lama = { nama: m.nama, email: m.pengguna.email, prodi: m.prodi.nama, angkatan: m.angkatan.label, kelas: m.kelas?.nama ?? null }
-  const baru = {
-    nama: nama == null ? m.nama : wajib(nama, 'Nama'),
-    email: emailBaru,
-    prodi: prodiNama,
-    angkatan: tujuan.label,
-    kelas: kelasBaru?.nama ?? null,
-  }
-  const beda = bedaIsi(lama, baru)
-  if (!beda.berubah) return { mahasiswa: { nim: m.nim, ...baru } }
-
-  if (prodiId !== m.prodiId || tujuan.id !== m.angkatanId) {
-    const terkait = await dataPenilaian(m)
-    if (terkait.length) {
-      throw new GalatApi(
-        'Prodi dan angkatan hanya bisa diubah selama mahasiswa ini belum punya data penilaian, sedangkan ia sudah punya ' +
-          terkait.map(([ket, n]) => n + ' ' + ket).join(', ') +
-          '.',
-        409,
-      )
-    }
-  }
-  if (tujuan.id !== m.angkatanId) {
-    if (m.angkatan.status === 'TERKUNCI') {
-      throw new GalatApi('Angkatan ' + m.angkatan.label + ' sudah dikunci, jadi mahasiswanya tidak bisa dipindah.', 409)
-    }
-    if (tujuan.status === 'TERKUNCI') {
-      throw new GalatApi('Angkatan ' + tujuan.label + ' sudah dikunci, jadi tidak bisa menerima mahasiswa.', 409)
-    }
-  }
-
-  try {
-    await db.$transaction(async (tx) => {
-      await tx.mahasiswa.update({
-        where: { id: m.id },
-        data: { nama: baru.nama, prodiId, angkatanId: tujuan.id, kelasId: kelasBaru?.id ?? null },
-      })
-      if (baru.email !== m.pengguna.email) await tx.pengguna.update({ where: { id: m.penggunaId }, data: { email: baru.email } })
-      await catatLog(tx, {
-        aktorId: pengguna.id,
-        aksi: 'UBAH_AKUN',
-        target: 'akun ' + m.pengguna.email,
-        rincian: { nim: m.nim, sebelum: beda.sebelum, sesudah: beda.sesudah, alasan: teksAlasan },
-      })
-    })
-  } catch (e) {
-    if (e?.code === 'P2002') throw new GalatApi('Email ' + baru.email + ' sudah dipakai akun lain.', 409)
-    throw e
-  }
-  return { mahasiswa: { nim: m.nim, ...baru } }
+  const { akun } = await ubahDataAkun(pengguna, { id: m.penggunaId, nama, email, prodi, angkatanId, kelas, alasan: teksAlasan })
+  return { mahasiswa: { nim: akun.nim, nama: akun.nama, email: akun.email, prodi: akun.prodi, angkatan: akun.angkatan, kelas: akun.kelas } }
 }

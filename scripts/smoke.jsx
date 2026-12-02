@@ -9,6 +9,7 @@ import { getAspekList, getKomponen, getKomponenById, isiKurikulum } from '../src
 import { bobotKomponen } from '../src/lib/scoring'
 import { CONFIG, updateConfig } from '../src/lib/config'
 import { kelayakanSertifikat } from '../src/lib/rules'
+import { PENDAFTARAN } from '../src/lib/daftar'
 import { DATA_CONTOH, DOSEN, PERSONA_SEMESTER, getDosenByEmail, getStudentByEmail } from './dataContoh'
 import {
   AKUN_LOKAL,
@@ -2718,6 +2719,50 @@ export async function ujiPanelSuper() {
     !AKUN_LOKAL.some((a) => a.id === 11) &&
     !baris1() &&
     /sudah dihapus dari basis data/.test(el.querySelector('[role="status"]')?.textContent ?? '')
+  // Ubah data (30 Nov 2026): isian dosen tanpa kolom alasan, simpan mati tanpa perubahan, dan hanya yang diubah yang tersimpan.
+  const tombolDi = (li, teks) => [...(li?.querySelectorAll('button') ?? [])].find((b) => b.textContent.trim() === teks)
+  const isianDi = (li, label) =>
+    [...(li?.querySelectorAll('form label') ?? [])].find((x) => x.querySelector('.label')?.textContent.startsWith(label))?.querySelector('input')
+  const simpanDi = (li) => tombolDi(li, 'Simpan perubahan')
+  const kirimDi = async (li) => {
+    await act(async () => {
+      li.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }))
+    })
+    await tunggu()
+  }
+  const barisDosen2 = () => barisAkun().find((li) => li.textContent.includes('NIP ') && !li.textContent.includes(d1.nip))
+  await klik(tombolDi(barisDosen2(), 'Ubah data'))
+  const dosenLengkap =
+    isianDi(barisDosen2(), 'Nama lengkap')?.value === d2.nama &&
+    isianDi(barisDosen2(), 'NIP')?.value === d2.nip &&
+    isianDi(barisDosen2(), 'Email')?.value === d2.email &&
+    Boolean(isianDi(barisDosen2(), 'Jabatan')) &&
+    !isianDi(barisDosen2(), 'NIM') &&
+    !isianDi(barisDosen2(), 'Alasan') &&
+    !/alasan/i.test(barisDosen2().querySelector('form').textContent)
+  const simpanMatiAwal = simpanDi(barisDosen2())?.disabled === true
+  await ketik(isianDi(barisDosen2(), 'Jabatan'), 'Dosen MK')
+  const simpanHidup = simpanDi(barisDosen2())?.disabled === false
+  await ketik(isianDi(barisDosen2(), 'NIP'), '')
+  const simpanMatiKosong = simpanDi(barisDosen2())?.disabled === true
+  await ketik(isianDi(barisDosen2(), 'NIP'), '99887766')
+  await kirimDi(barisDosen2())
+  const akunD2 = AKUN_LOKAL.find((a) => a.id === 12)
+  hasil.ubahDataDosen =
+    dosenLengkap &&
+    simpanMatiAwal &&
+    simpanHidup &&
+    simpanMatiKosong &&
+    akunD2.nip === '99887766' &&
+    akunD2.jabatan === 'Dosen MK' &&
+    akunD2.email === d2.email &&
+    /NIP 99887766/.test(barisDosen2()?.textContent ?? '') &&
+    !barisDosen2()?.querySelector('form') &&
+    /Data .+ sudah diubah/.test(el.querySelector('[role="status"]')?.textContent ?? '')
+  await klik(tombolDi(barisDosen2(), 'Ubah data'))
+  await ketik(isianDi(barisDosen2(), 'NIP'), d2.nip)
+  await kirimDi(barisDosen2())
+
   await ketik(el.querySelector('input[type="search"]'), d2.nip)
   hasil.cariAkun = barisAkun().length === 1 && barisAkun()[0].textContent.includes(d2.nama)
   // Kelas yang diampu (13 Nov 2026): di panel Ubah kelas, prodi dosen langsung terpilih; memilih Kelas A lalu Tambah
@@ -2743,6 +2788,22 @@ export async function ujiPanelSuper() {
   const barisSuper = barisAkun().find((li) => li.textContent.includes('super.admin@umn.ac.id'))
   hasil.superTidakBisaDicabut =
     barisAkun().length === 2 && Boolean(barisSuper) && !barisSuper.querySelector('button') && /Akun Anda/.test(barisSuper.textContent)
+  // Ubah data admin: hanya email; email yang dipakai akun lain ditolak dengan pesannya.
+  const barisAdminData = () => barisAkun().find((li) => li.querySelector('p')?.textContent === 'admin@umn.ac.id')
+  await klik(tombolDi(barisAdminData(), 'Ubah data'))
+  const adminHanyaEmail =
+    Boolean(isianDi(barisAdminData(), 'Email')) &&
+    !isianDi(barisAdminData(), 'Nama lengkap') &&
+    !isianDi(barisAdminData(), 'Alasan') &&
+    /tidak menyimpan nama/.test(barisAdminData().textContent)
+  await ketik(isianDi(barisAdminData(), 'Email'), 'super.admin@umn.ac.id')
+  await kirimDi(barisAdminData())
+  const emailKembarDitolak =
+    /sudah dipakai akun lain/.test(barisAdminData().querySelector('[role="alert"]')?.textContent ?? '') &&
+    AKUN_LOKAL.find((a) => a.id === 21).email === 'admin@umn.ac.id'
+  const pesanEmailBaru = /masuk dengan email baru/.test(barisAdminData().textContent)
+  await klik(tombolDi(barisAdminData(), 'Batal'))
+  hasil.ubahDataAdmin = adminHanyaEmail && emailKembarDitolak && pesanEmailBaru && !barisAdminData().querySelector('form')
   // Izin kelola data master: tombolnya hanya di baris admin biasa, butuh alasan, lalu lencananya muncul.
   const barisAdmin = () => barisAkun().find((li) => li.textContent.includes('admin@umn.ac.id') && !li.textContent.includes('super.admin'))
   await klik([...barisAdmin().querySelectorAll('button')].find((b) => /Beri izin lihat data master/.test(b.textContent)))
@@ -2795,6 +2856,45 @@ export async function ujiPanelSuper() {
   await ketik(el.querySelector('input[type="search"]'), '00000100002')
   const barisMhs = () => barisAkun().find((li) => li.textContent.includes('Mahasiswa Dua'))
   const cariMhs = barisAkun().length === 1 && Boolean(barisMhs())
+  // Ubah data mahasiswa: NIM baru disertai petunjuk templat; prodi dan angkatan bisa diganti karena belum punya nilai.
+  await klik(tombolDi(barisMhs(), 'Ubah data'))
+  const mhsLengkap =
+    isianDi(barisMhs(), 'NIM')?.value === '00000100002' &&
+    !isianDi(barisMhs(), 'NIP') &&
+    !isianDi(barisMhs(), 'Alasan') &&
+    ['Program studi', 'Angkatan', 'Kelas'].every((x) => [...barisMhs().querySelectorAll('form .label')].some((l) => l.textContent === x)) &&
+    simpanDi(barisMhs())?.disabled === true
+  await ketik(isianDi(barisMhs(), 'NIM'), '00000100001')
+  const petunjukNim = /berkas lama masih memuat NIM 00000100002/.test(barisMhs().textContent)
+  await kirimDi(barisMhs())
+  const nimKembarDitolak = /NIM 00000100001 sudah terdaftar/.test(barisMhs().querySelector('[role="alert"]')?.textContent ?? '')
+  await ketik(isianDi(barisMhs(), 'NIM'), '00000100009')
+  await ketik(isianDi(barisMhs(), 'Email'), 'MHS.BARU@student.umn.ac.id')
+  await ketik(el.querySelector('input[type="search"]'), 'Mahasiswa Dua')
+  await kirimDi(barisMhs())
+  const akunMhs2 = AKUN_LOKAL.find((a) => a.id === 42)
+  hasil.ubahDataMahasiswa =
+    mhsLengkap &&
+    petunjukNim &&
+    nimKembarDitolak &&
+    akunMhs2.nim === '00000100009' &&
+    akunMhs2.email === 'mhs.baru@student.umn.ac.id' &&
+    akunMhs2.nama === 'Mahasiswa Dua' &&
+    /NIM 00000100009/.test(barisMhs()?.textContent ?? '') &&
+    tombolDi(barisMhs(), 'Ubah data') === document.activeElement
+  // Mahasiswa bernilai: prodi dan angkatannya hanya ditampilkan.
+  const bernilai = STUDENTS.find((s) => Object.keys(s.nilai ?? {}).length > 0)
+  Object.assign(akunMhs2, { nim: bernilai.nim, prodi: bernilai.program, angkatan: bernilai.angkatanLabel, angkatanId: bernilai.angkatanId })
+  lepas()
+  ;({ el, lepas } = await pasang('/super/akses'))
+  await tunggu()
+  await klik([...el.querySelectorAll('[role="tab"]')].find((b) => /Mahasiswa/.test(b.textContent)))
+  await klik(tombolDi(barisMhs(), 'Ubah data'))
+  hasil.ubahDataBernilai =
+    /sudah punya nilai, jadi prodi dan angkatannya tidak bisa diubah/.test(barisMhs().textContent) &&
+    kotakPilihan(barisMhs().querySelector('form')).length === 1 &&
+    isianDi(barisMhs(), 'NIM')?.value === bernilai.nim
+  await klik(tombolDi(barisMhs(), 'Batal'))
   await klik([...barisMhs().querySelectorAll('button')].find((b) => /Cabut akses/.test(b.textContent)))
   const formMhs = barisMhs().querySelector('form')
   await ketik(formMhs.querySelector('input'), 'Cuti akademik satu semester')
@@ -2888,7 +2988,7 @@ export async function ujiPanelSuper() {
     bagianProdi &&
     bagianKelas &&
     Boolean(el.querySelector('input[type="search"]')) &&
-    /NIM tidak bisa diubah/.test(el.textContent)
+    /NIM mahasiswa diubah dari Akses Pengguna/.test(el.textContent)
   // Tab Mahasiswa: formulir tambah punya pilihan Kelas yang mengikuti prodinya (Tanpa kelas, lalu kelas prodi itu).
   await klik([...el.querySelectorAll('button')].find((b) => /Tambah mahasiswa/.test(b.textContent)))
   const formMhsBaru = [...el.querySelectorAll('form')].find((f) => /Sandi awal/.test(f.textContent))
@@ -4300,5 +4400,210 @@ export async function ujiSyaratSertifikat() {
     else window.localStorage.removeItem('sk5c.session')
   }
   hasil.pulih = kelayakanSertifikat(m).syarat.length === 5 && CONFIG.AMBANG_SERTIFIKAT === asli.AMBANG_SERTIFIKAT
+  return hasil
+}
+
+/* Pendaftaran mahasiswa di halaman masuk (30 Nov 2026): formulirnya dibuka dari kalimat Daftar; email student yang belum
+   terdaftar hanya diberi peringatan. Server ditiru; pintu aslinya diuji di db-test. */
+export async function ujiDaftar() {
+  const sesi = window.localStorage.getItem('sk5c.session')
+  const bahasa = window.localStorage.getItem('sk5c.bahasa.pilihan')
+  const fetchLama = globalThis.fetch
+  const bukaLama = PENDAFTARAN.buka
+  const hasil = {}
+  const kiriman = []
+  let lepasHalaman = null
+  let tahan = null
+  const DAFTAR = 'Belum memiliki akun? Daftar'
+  const BELUM = 'Akun ini belum terdaftar. Silakan daftar dulu.'
+  const jawab = (isi, status = 200) => new Response(JSON.stringify(isi), { status, headers: { 'content-type': 'application/json' } })
+  let jawabDaftar = () => jawab({ galat: 'NIM 00000012345 sudah terdaftar.' }, 409)
+  const tunggu = () => act(async () => { await new Promise((r) => setTimeout(r, 30)) })
+
+  try {
+    window.localStorage.removeItem('sk5c.session')
+    window.localStorage.setItem('sk5c.bahasa.pilihan', 'id')
+    PENDAFTARAN.buka = true
+    globalThis.fetch = window.fetch = async (alamat, opsi) => {
+      const isi = JSON.parse(opsi?.body ?? '{}')
+      kiriman.push([alamat, isi])
+      await tahan
+      if (alamat === '/api/daftar') return jawabDaftar(isi)
+      if (/@student\.umn\.ac\.id$/i.test(isi.email?.trim() ?? '')) return jawab({ galat: BELUM }, 404)
+      return jawab({ galat: 'Email atau kata sandi salah.' }, 401)
+    }
+    let { el, lepas } = await pasang('/masuk')
+    lepasHalaman = lepas
+    const judul = () => el.querySelector('h2')?.textContent
+    const kirim = async () => {
+      await act(async () => { el.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
+      await tunggu()
+    }
+    const isian = (label) => [...el.querySelectorAll('label[for]')].find((l) => l.textContent === label)?.parentElement.querySelector('input')
+    const galat = () => el.querySelector('[role="alert"]')?.textContent ?? ''
+    const tombol = (teks) => [...el.querySelectorAll('button')].find((b) => b.textContent.trim() === teks)
+
+    const tulisan = () => el.querySelector('h2')?.nextElementSibling?.textContent
+    hasil.tulisanMasuk = judul() === 'Masuk' && tulisan() === 'Masuk menggunakan akun kampus'
+
+    // Kalimat Daftar: segaya dengan Lupa kata sandi?, membuka formulir kosong tanpa bertanya ke server.
+    const gaya = (e) => [...(e?.classList ?? [])].filter((k) => /^(text-|font-|hover:)/.test(k)).sort().join(' ')
+    const lupa = [...el.querySelectorAll('a')].find((a) => a.textContent === 'Lupa kata sandi?')
+    hasil.kalimatDaftar = tombol(DAFTAR)?.type === 'button' && /text-brand-ink/.test(gaya(lupa)) && gaya(tombol(DAFTAR)) === gaya(lupa)
+    hasil.tanpaInggris = !/register/i.test(el.querySelector('.kaca-masuk').textContent)
+    await klik(tombol(DAFTAR))
+    await tunggu()
+    hasil.daftarMembuka =
+      judul() === 'Daftar akun mahasiswa' &&
+      tulisan() === 'Lengkapi data berikut untuk membuat akun.' &&
+      isian('Alamat email')?.value === '' &&
+      document.activeElement === el.querySelector('h2') &&
+      kiriman.length === 0
+    await klik(tombol('Kembali ke halaman masuk'))
+    await tunggu()
+    hasil.daftarKembali = judul() === 'Masuk' && el.querySelector('#email').value === '' && Boolean(tombol(DAFTAR))
+
+    await ketik(el.querySelector('#email'), 'budi@umn.ac.id')
+    await kirim()
+    hasil.lainTetapWajibSandi = judul() === 'Masuk' && /Email dan kata sandi wajib diisi/.test(galat()) && kiriman.length === 0
+    await ketik(el.querySelector('#password'), 'apa-saja-123')
+    let lepaskan
+    tahan = new Promise((r) => { lepaskan = r })
+    await kirim()
+    hasil.daftarMenunggu = tombol(DAFTAR)?.disabled === true
+    tahan = null
+    lepaskan()
+    await tunggu()
+    hasil.lainTidakDitawari = judul() === 'Masuk' && /Email atau kata sandi salah/.test(galat()) && tombol(DAFTAR)?.disabled === false
+
+    // Email student yang belum terdaftar: peringatan di bawah kata sandi, formulirnya tidak terbuka sendiri.
+    await ketik(el.querySelector('#email'), ' Budi.Baru@student.umn.ac.id ')
+    await kirim()
+    const bersandi = judul() === 'Masuk' && galat() === BELUM
+    await ketik(el.querySelector('#password'), '')
+    await kirim()
+    const kartu = [...el.querySelectorAll('.kaca-masuk #password, .kaca-masuk [role="alert"], .kaca-masuk button[type="submit"]')]
+    hasil.peringatan =
+      bersandi &&
+      judul() === 'Masuk' &&
+      galat() === BELUM &&
+      kartu.map((x) => x.id || x.getAttribute('role') || x.type).join() === 'password,alert,submit' &&
+      el.querySelector('#email').value.trim() === 'Budi.Baru@student.umn.ac.id'
+
+    // Dari sana kalimat Daftar membuka formulirnya: emailnya terbawa, peringatannya tidak.
+    await klik(tombol(DAFTAR))
+    await tunggu()
+    hasil.formMuncul =
+      judul() === 'Daftar akun mahasiswa' &&
+      document.activeElement === el.querySelector('h2') &&
+      isian('Alamat email')?.value === 'budi.baru@student.umn.ac.id' &&
+      galat() === '' &&
+      !/belum terdaftar/.test(el.textContent) &&
+      ['Nama lengkap', 'NIM', 'Kata sandi', 'Ulangi kata sandi'].every((x) => isian(x)?.value === '') &&
+      kotakPilihan(el).length === 2
+    hasil.keteranganEmail =
+      /Hanya bisa memakai email student, yang berakhiran @student\.umn\.ac\.id\./.test(el.textContent) &&
+      document.getElementById(isian('Alamat email').getAttribute('aria-describedby'))?.textContent.includes('email student')
+
+    // Kembali: emailnya tetap terisi.
+    await klik(tombol('Kembali ke halaman masuk'))
+    await tunggu()
+    hasil.kembali =
+      judul() === 'Masuk' &&
+      el.querySelector('#email').value === 'budi.baru@student.umn.ac.id' &&
+      document.activeElement === el.querySelector('#email') &&
+      galat() === ''
+    await klik(tombol(DAFTAR))
+    await tunggu()
+
+    const kotak = (awalan) => kotakPilihan(el).find((b) => b.ownerDocument.getElementById(b.getAttribute('aria-labelledby').split(' ')[0])?.textContent === awalan)
+    const angkatanTampil = (await bacaPilihan(kotak('Angkatan'))).map((o) => o.value)
+    hasil.angkatanTersaring =
+      angkatanTampil.length > 0 &&
+      angkatanTampil.every((id) => COHORTS.find((c) => c.id === id)?.status !== 'terkunci') &&
+      COHORTS.filter((c) => c.status === 'terkunci').every((c) => !angkatanTampil.includes(c.id))
+    hasil.prodiLengkap = (await bacaPilihan(kotak('Program studi'))).some((o) => o.value === 'Sistem Informasi')
+
+    const sebelum = kiriman.length
+    const pesan = []
+    const coba = async () => { await kirim(); pesan.push(galat()) }
+    await coba()
+    await ketik(isian('Nama lengkap'), 'Budi Baru')
+    await coba()
+    await ketik(isian('NIM'), '12345')
+    await coba()
+    await ketik(isian('NIM'), '00000012345')
+    await coba()
+    await pilih(kotak('Angkatan'), angkatanTampil[0])
+    await coba()
+    await pilih(kotak('Program studi'), 'Sistem Informasi')
+    await coba()
+    await ketik(isian('Kata sandi'), 'sandi-budi-1')
+    await ketik(isian('Ulangi kata sandi'), 'sandi-budi-2')
+    await coba()
+    await ketik(isian('Alamat email'), 'budi@gmail.com')
+    await ketik(isian('Ulangi kata sandi'), 'sandi-budi-1')
+    await coba()
+    await ketik(isian('Alamat email'), 'budi.baru@student.umn.ac.id')
+    const harap = [/Nama lengkap wajib/, /NIM harus 11 angka/, /NIM harus 11 angka/, /Pilih angkatan/, /Pilih program studi/, /Kata sandi minimal 8/, /tidak sama/, /hanya bisa memakai email student/]
+    hasil.pesanIsian = harap.every((p, i) => p.test(pesan[i] ?? '')) && kiriman.length === sebelum
+    hasil.pesanRinci = pesan.join(' | ')
+
+    await kirim()
+    const terkirim = kiriman.at(-1)
+    hasil.galatServer = /NIM 00000012345 sudah terdaftar/.test(galat()) && judul() === 'Daftar akun mahasiswa' && tombol('Daftar dan masuk')?.disabled === false
+    hasil.isiKiriman =
+      terkirim[0] === '/api/daftar' &&
+      JSON.stringify(Object.keys(terkirim[1]).sort()) === JSON.stringify(['angkatanId', 'email', 'nama', 'nim', 'prodi', 'sandi']) &&
+      terkirim[1].nim === '00000012345' &&
+      terkirim[1].prodi === 'Sistem Informasi'
+    await klik(el.querySelector('input[type="checkbox"]'))
+    hasil.tampilkanSandi = isian('Kata sandi').type === 'text' && isian('Ulangi kata sandi').type === 'text'
+
+    jawabDaftar = (isi) =>
+      jawab({ akun: { penggunaId: 9, peran: 'student', email: isi.email, mahasiswa: { id: '9', nim: isi.nim, nama: isi.nama, prodi: isi.prodi, angkatanId: isi.angkatanId, semesterAktif: 1 } } })
+    rekamNavigasi.length = 0
+    await kirim()
+    hasil.langsungMasuk = rekamNavigasi.some((n) => n.cara === 'replace' && n.ke === '/mahasiswa')
+    lepas()
+    lepasHalaman = null
+
+    // Pendaftaran ditutup: email student tanpa kata sandi tidak dikirim ke server.
+    window.localStorage.removeItem('sk5c.session')
+    PENDAFTARAN.buka = false
+    kiriman.length = 0
+    ;({ el, lepas } = await pasang('/masuk'))
+    lepasHalaman = lepas
+    await ketik(el.querySelector('#email'), 'budi.baru@student.umn.ac.id')
+    await kirim()
+    hasil.ditutup = judul() === 'Masuk' && tulisan() === 'Masuk menggunakan akun kampus' && /Email dan kata sandi wajib diisi/.test(galat()) && kiriman.length === 0
+    hasil.daftarDitutup = !tombol(DAFTAR) && !/Daftar/.test(el.querySelector('.kaca-masuk').textContent)
+    lepas()
+    lepasHalaman = null
+
+    // Bahasa Inggris, bawaan halaman masuk.
+    window.localStorage.setItem('sk5c.bahasa.pilihan', 'en')
+    PENDAFTARAN.buka = true
+    ;({ el, lepas } = await pasang('/masuk'))
+    lepasHalaman = lepas
+    const masukInggris = judul() === 'Sign in' && tulisan() === 'Sign in using your campus account'
+    await ketik(el.querySelector('#email'), 'budi.baru@student.umn.ac.id')
+    await kirim()
+    const peringatanInggris = judul() === 'Sign in' && galat() === 'Account not registered. Please register first.'
+    await klik(tombol('Don’t have an account? Register'))
+    await tunggu()
+    const daftarInggris = tulisan() === 'Fill in the details below to create an account.'
+    hasil.inggris = masukInggris && peringatanInggris && daftarInggris && judul() === 'Create a student account' && /Only a student email works/.test(el.textContent) && !/Nama lengkap|Kata sandi|Angkatan|belum terdaftar/.test(el.querySelector('.kaca-masuk').textContent)
+  } catch (e) {
+    hasil.galat = e?.stack ?? String(e)
+  } finally {
+    lepasHalaman?.()
+    globalThis.fetch = window.fetch = fetchLama
+    PENDAFTARAN.buka = bukaLama
+    if (bahasa) window.localStorage.setItem('sk5c.bahasa.pilihan', bahasa)
+    else window.localStorage.removeItem('sk5c.bahasa.pilihan')
+    if (sesi) window.localStorage.setItem('sk5c.session', sesi)
+    else window.localStorage.removeItem('sk5c.session')
+  }
   return hasil
 }

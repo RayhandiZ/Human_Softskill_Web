@@ -5,30 +5,61 @@ import { idSuperAdmin, pelaku } from './log.js'
 
 // Pemberitahuan dari Super Admin di lonceng admin biasa. Rapat 24 Okt 2026 memasukkan semua tindakan super admin;
 // sejak permintaan 31 Okt 2026 isinya hanya tindakan super admin yang berkaitan dengan admin itu sendiri: perubahan pada
-// akunnya (akses akun, izin lihat data master, akses angkatan) dan keputusan atas permintaan yang ia ajukan. Tindakan
+// akunnya (data akun, akses, izin lihat data master, akses angkatan) dan keputusan atas permintaan yang ia ajukan. Tindakan
 // super admin yang lain tidak sampai ke admin, di sini maupun di Log Aktivitas (bacaLog di log.js).
 // Isinya dibaca dari LogAktivitas, jadi tidak ada tabel kedua yang bisa berbeda dari log. Status dibacanya satu penanda
 // per akun, Pengguna.notifDibacaId: id log terakhir yang sudah ditandai dibaca. Akun yang belum pernah menandai
 // menghitung sejak akunnya dibuat, supaya admin baru tidak menerima seluruh riwayat sebagai pembaruan. Menandai dibaca
 // tidak dicatat di LogAktivitas: penandanya keadaan layar milik akun itu sendiri, seperti membaca log.
 
-// Tindakan super admin pada akun admin itu; targetnya 'akun <email>' (src/server/akses.js).
-const AKSI_AKUN = ['UBAH_AKSES', 'UBAH_IZIN', 'UBAH_AKSES_ANGKATAN']
+// Tindakan super admin pada akun admin itu; targetnya 'akun <email>' (src/server/akses.js, ubahAkun.js).
+const AKSI_AKUN = ['UBAH_AKUN', 'UBAH_AKSES', 'UBAH_IZIN', 'UBAH_AKSES_ANGKATAN']
 const TAMPIL = 20
+
+/**
+ * Sasaran log milik akun ini. Log menyimpan email sebagai teks, sedangkan email admin bisa diganti (ubahDataAkun), jadi tiap
+ * email hanya berlaku selama dipakai akun ini: log lamanya tetap terbaca, dan log akun lain yang pernah memakai email itu
+ * tidak ikut.
+ */
+async function sasaranAkun(pengguna) {
+  const ganti = await db.$queryRaw`
+    SELECT id FROM LogAktivitas
+    WHERE aksi = 'UBAH_AKUN' AND JSON_EXTRACT(rincian, '$.penggunaId') = ${pengguna.id}`
+  const [akun, riwayat] = await Promise.all([
+    db.pengguna.findUnique({ where: { id: pengguna.id }, select: { dibuat: true } }),
+    ganti.length
+      ? db.logAktivitas.findMany({
+          where: { id: { in: ganti.map((g) => Number(g.id)) } },
+          orderBy: { id: 'asc' },
+          select: { id: true, rincian: true },
+        })
+      : [],
+  ])
+  const hasil = []
+  let sesudah = 0
+  for (const { id, rincian } of riwayat) {
+    if (!rincian?.sebelum?.email) continue
+    hasil.push({ target: 'akun ' + rincian.sebelum.email, id: { gt: sesudah, lte: id } })
+    sesudah = id
+  }
+  hasil.push({ target: 'akun ' + pengguna.email, id: { gt: sesudah } })
+  return hasil.map((h) => ({ ...h, waktu: { gte: akun.dibuat } }))
+}
 
 /**
  * Saringan LogAktivitas untuk lonceng `pengguna`: pelakunya akun yang saat ini berperan Super Admin, dan tindakannya
  * mengenai akun itu sendiri atau memutuskan permintaan yang diajukan akun itu (PermintaanAdmin.diajukanOleh).
  */
 async function saringPembaruan(pengguna) {
-  const [superAdmin, permintaan] = await Promise.all([
+  const [superAdmin, permintaan, sasaran] = await Promise.all([
     idSuperAdmin(),
     db.permintaanAdmin.findMany({ where: { diajukanOleh: pengguna.id }, select: { id: true } }),
+    sasaranAkun(pengguna),
   ])
   return {
     aktorId: { in: superAdmin },
     OR: [
-      { aksi: { in: AKSI_AKUN }, target: 'akun ' + pengguna.email },
+      ...sasaran.map((s) => ({ aksi: { in: AKSI_AKUN }, ...s })),
       { aksi: 'PUTUSKAN_PERSETUJUAN', target: { in: permintaan.map((p) => 'permintaan P-' + p.id) } },
     ],
   }

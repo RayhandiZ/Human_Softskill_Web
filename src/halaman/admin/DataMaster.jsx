@@ -77,7 +77,7 @@ export default function DataMaster() {
         {t(
           bacaSaja
             ? 'Anda hanya bisa melihat data master. Bila ada data yang perlu diperbaiki, sampaikan ke Super Admin.'
-            : 'Menghapus data master tidak bisa dari sini. NIM tidak bisa diubah karena riwayat usulan nilai dosen menyambung lewat NIM; bila NIM salah, minta Super Admin menghapus akunnya selama belum punya data, lalu tambahkan lagi.',
+            : 'Menghapus data master tidak bisa dari sini. NIM mahasiswa diubah dari Akses Pengguna, tombol Ubah data.',
         )}
       </CatatanKaki>
     </div>

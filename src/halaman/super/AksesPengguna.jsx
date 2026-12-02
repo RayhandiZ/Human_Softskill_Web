@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar, Badge, Card, CatatanKaki, EmptyState, SearchInput, Select, Tabs } from '../../components/Ui'
-import { IconAlert, IconCalendar, IconCheck, IconCheckShield, IconHapus, IconLock, IconPlus, IconRefresh, IconUndo, IconUsers, IconX } from '../../components/Icons'
+import { IconAlert, IconCalendar, IconCheck, IconCheckShield, IconHapus, IconLock, IconPencil, IconPlus, IconRefresh, IconUndo, IconUsers, IconX } from '../../components/Icons'
 import {
   ALASAN_AKSES_MIN,
   SANDI_AWAL_MIN,
@@ -10,9 +10,10 @@ import {
   muatAkses,
   tambahAkun,
   ubahAkses,
+  ubahDataAkun,
   ubahKelasDosen,
 } from '../../lib/store'
-import { COHORTS, PROGRAMS, getAngkatan, programSelesai } from '../../lib/data'
+import { COHORTS, PROGRAMS, getAngkatan, getStudentByNim, programSelesai } from '../../lib/data'
 import { useAuth } from '../../lib/auth'
 import { useTeks } from '../../lib/bahasa'
 
@@ -24,7 +25,8 @@ import { useTeks } from '../../lib/bahasa'
    angkatan yang terlihat oleh admin itu (membuka angkatan yang sudah lewat Semester 3, menonaktifkan angkatan
    Semester 1–3) lewat /api/akses/angkatan; lihat README.md › Akses angkatan. Baris dosen mengatur kelasnya lewat
    /api/akses/kelas: prodi, sumber, semester, angkatan yang diampu, dan sejak 13 Nov 2026 kelas yang diampu (Kelas A
-   Sistem Informasi, Kelas B Informatika, dan seterusnya; boleh beberapa, juga di prodi lain). */
+   Sistem Informasi, Kelas B Informatika, dan seterusnya; boleh beberapa, juga di prodi lain). Tombol Ubah data mengganti
+   nama, NIM/NIP, email, dan sebagainya lewat /api/akses/data (src/server/ubahAkun.js). */
 
 const KELOMPOK = {
   dosen: { label: 'Dosen', peran: ['dosen'], kosong: 'Belum ada akun dosen.', cari: 'Cari nama, email, atau NIP', tambah: 'Tambah dosen' },
@@ -183,6 +185,7 @@ export default function AksesPengguna() {
                     onBuka={() => setTerbuka(a.id)}
                     onTutup={() => setTerbuka(null)}
                     onGanti={ganti}
+                    onPesan={setPesan}
                     onHapus={(akun) => {
                       setMuat((m) => ({ ...m, akun: m.akun.filter((x) => x.id !== akun.id) }))
                       setTerbuka(null)
@@ -207,7 +210,7 @@ export default function AksesPengguna() {
   )
 }
 
-function BarisAkun({ a, milikSaya, terbuka, onBuka, onTutup, onGanti, onHapus }) {
+function BarisAkun({ a, milikSaya, terbuka, onBuka, onTutup, onGanti, onPesan, onHapus }) {
   const t = useTeks()
   // Panel baris ini berisi ubah akses ('akses'), hapus akun ('hapus'), atau izin lihat data master ('izin').
   const [mode, setMode] = useState('akses')
@@ -230,6 +233,8 @@ function BarisAkun({ a, milikSaya, terbuka, onBuka, onTutup, onGanti, onHapus })
   // Angkatan yang terlihat oleh admin biasa (aturAksesAngkatan di src/server/akses.js), panelnya sendiri.
   const aksesAngkatan = mode === 'angkatan'
   const bisaAngkatan = bisaDiubah && a.peran === 'admin'
+  // Nama, NIM/NIP, email, dan sebagainya (ubahDataAkun di src/server/ubahAkun.js), panelnya sendiri.
+  const data = mode === 'data'
   const panel =
     terbuka &&
     bisaDiubah &&
@@ -252,6 +257,7 @@ function BarisAkun({ a, milikSaya, terbuka, onBuka, onTutup, onGanti, onHapus })
     setMode(baru)
     setAlasan('')
     setGalat('')
+    onPesan('')
     onBuka()
   }
 
@@ -330,6 +336,15 @@ function BarisAkun({ a, milikSaya, terbuka, onBuka, onTutup, onGanti, onHapus })
           </Badge>
           {bisaDiubah ? (
             <>
+              <button
+                type="button"
+                className="btn-ghost !px-3 !py-2 text-[13px]"
+                aria-expanded={panel && data}
+                onClick={(e) => buka('data', e)}
+              >
+                <IconPencil size={15} />
+                {t('Ubah data')}
+              </button>
               {bisaKelas ? (
                 <button
                   type="button"
@@ -390,7 +405,17 @@ function BarisAkun({ a, milikSaya, terbuka, onBuka, onTutup, onGanti, onHapus })
         </div>
       </div>
 
-      {panel && kelas ? (
+      {panel && data ? (
+        <PanelData
+          a={a}
+          onBatal={tutup}
+          onSelesai={(akun) => {
+            onGanti(akun)
+            tutup()
+            onPesan(t('Data {nama} sudah diubah.', { nama: akun.nama || akun.email }))
+          }}
+        />
+      ) : panel && kelas ? (
         <PanelKelas
           a={a}
           onBatal={tutup}
@@ -477,6 +502,167 @@ const SUMBER_DOSEN = { PDP: 'PDP', MK: 'MK Humaniora' }
 const labelKelas = (k, t) => t('{prodi} Kelas {nama}', { prodi: k.prodi, nama: k.nama })
 const kunciKelas = (k) => k.prodi + '\n' + k.nama
 const urutKelas = (a, b) => a.prodi.localeCompare(b.prodi, 'id') || a.nama.localeCompare(b.nama, 'id')
+
+// Isian Ubah data per peran. Akun admin tidak menyimpan nama.
+const ISIAN_DATA = {
+  mahasiswa: ['nama', 'nim', 'email', 'prodi', 'angkatanId', 'kelas'],
+  dosen: ['nama', 'nip', 'jabatan', 'email'],
+  admin: ['email'],
+}
+
+/**
+ * Mengubah data satu akun (ubahDataAkun di src/server/ubahAkun.js). Yang dikirim hanya isian yang diubah, jadi jendela lain
+ * yang menyimpan isian berbeda tidak saling menimpa. Prodi dan angkatan mahasiswa tetap bila ia sudah punya nilai atau nilai
+ * angkatannya sudah disahkan; server memeriksanya lagi. Kelas dosen punya tombolnya sendiri (PanelKelas). Tanpa isian alasan.
+ */
+function PanelData({ a, onBatal, onSelesai }) {
+  const t = useTeks()
+  const [awal] = useState(() => ({
+    nama: a.nama ?? '',
+    nim: a.nim ?? '',
+    nip: a.nip ?? '',
+    jabatan: a.jabatan ?? '',
+    email: a.email ?? '',
+    prodi: a.prodi ?? '',
+    angkatanId: a.angkatanId ?? COHORTS.find((c) => c.label === a.angkatan)?.id ?? '',
+    kelas: a.kelas ?? '',
+  }))
+  const [isian, setIsian] = useState(awal)
+  const [sibuk, setSibuk] = useState(false)
+  const [galat, setGalat] = useState('')
+  // Kelas milik prodinya, jadi ikut dikosongkan saat prodinya diganti.
+  const pasang = (kunci) => (nilai) =>
+    setIsian((x) => ({ ...x, [kunci]: nilai, ...(kunci === 'prodi' && x.prodi !== nilai ? { kelas: '' } : {}) }))
+
+  const rapi = (kunci, nilai) => (kunci === 'email' ? nilai.trim().toLowerCase() : nilai.trim())
+  const kunciIsian = ISIAN_DATA[a.peran] ?? []
+  const diubah = Object.fromEntries(
+    kunciIsian.filter((k) => rapi(k, isian[k]) !== rapi(k, awal[k])).map((k) => [k, rapi(k, isian[k])]),
+  )
+  const adaKosong = kunciIsian.some((k) => k !== 'kelas' && !isian[k].trim())
+
+  const mahasiswa = a.peran === 'mahasiswa'
+  const adaNilai = mahasiswa && Object.keys(getStudentByNim(awal.nim)?.nilai ?? {}).length > 0
+  const disahkan = mahasiswa && getAngkatan(awal.angkatanId)?.status === 'terkunci'
+  const tetap = adaNilai || disahkan
+  const kelasProdi = PROGRAMS.find((p) => p.program === isian.prodi)?.kelas ?? []
+  const labelAngkatan = (id) => t(getAngkatan(id)?.label ?? id)
+
+  async function simpan(e) {
+    e.preventDefault()
+    if (sibuk) return
+    setSibuk(true)
+    setGalat('')
+    try {
+      const { akun } = await ubahDataAkun({ id: a.id, ...diubah })
+      onSelesai(akun)
+    } catch (err) {
+      setGalat(t(err.message))
+      setSibuk(false)
+    }
+  }
+
+  return (
+    <form onSubmit={simpan} className="mt-3 space-y-3 rounded-xl border border-line bg-surface-2/60 p-4">
+      <p className="text-[13px] leading-relaxed text-ink">
+        {t(
+          a.peran === 'admin'
+            ? 'Akun admin tidak menyimpan nama, jadi yang bisa diubah hanya emailnya.'
+            : 'Perubahannya langsung berlaku. Nilai, riwayat, dan kata sandi akun ini tetap.',
+        )}
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {a.peran === 'admin' ? null : <Isian label={t('Nama lengkap')} value={isian.nama} onChange={pasang('nama')} autoFocus />}
+        {mahasiswa ? <Isian label="NIM" inputMode="numeric" value={isian.nim} onChange={pasang('nim')} /> : null}
+        {a.peran === 'dosen' ? (
+          <>
+            <Isian label="NIP" value={isian.nip} onChange={pasang('nip')} />
+            <Isian label={t('Jabatan')} value={isian.jabatan} onChange={pasang('jabatan')} />
+          </>
+        ) : null}
+        <Isian label={t('Email')} type="email" value={isian.email} onChange={pasang('email')} autoFocus={a.peran === 'admin'} />
+        {mahasiswa ? (
+          <>
+            {tetap ? (
+              <>
+                <IsianTetap label={t('Program studi')} nilai={t(awal.prodi)} />
+                <IsianTetap label={t('Angkatan')} nilai={labelAngkatan(awal.angkatanId)} />
+              </>
+            ) : (
+              <>
+                <Select label={t('Program studi')} value={isian.prodi} onChange={pasang('prodi')} options={PROGRAMS.map((p) => p.program)} tampilkan={(x) => t(x)} />
+                <Select
+                  label={t('Angkatan')}
+                  value={isian.angkatanId}
+                  onChange={pasang('angkatanId')}
+                  options={COHORTS.filter((c) => c.status !== 'terkunci').map((c) => c.id)}
+                  tampilkan={labelAngkatan}
+                />
+              </>
+            )}
+            <Select
+              label={t('Kelas')}
+              value={isian.kelas}
+              onChange={pasang('kelas')}
+              options={['', ...kelasProdi]}
+              tampilkan={(nama) => (nama ? t('Kelas {nama}', { nama }) : t('Tanpa kelas'))}
+            />
+          </>
+        ) : null}
+      </div>
+      {tetap ? (
+        <p className="text-[12.5px] leading-relaxed text-ink-2">
+          {t(
+            adaNilai
+              ? 'Mahasiswa ini sudah punya nilai, jadi prodi dan angkatannya tidak bisa diubah.'
+              : 'Nilai angkatan mahasiswa ini sudah disahkan, jadi ia tidak bisa dipindah.',
+          )}
+        </p>
+      ) : null}
+      {'nim' in diubah ? (
+        <p className="text-[12.5px] leading-relaxed text-ink-2">
+          {t('NIM baru dipakai di transkrip, sertifikat, dan rekap nilai. Unduh ulang templat Excel, karena berkas lama masih memuat NIM {nim}.', { nim: awal.nim })}
+        </p>
+      ) : null}
+      {'email' in diubah ? (
+        <p className="text-[12.5px] leading-relaxed text-ink-2">
+          {t('Sesudah disimpan, akun ini masuk dengan email baru dan kata sandi yang sama. Tautan lupa kata sandi yang belum dipakai tidak berlaku lagi.')}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2.5">
+        <button type="submit" className="btn-primary" disabled={sibuk || !Object.keys(diubah).length || adaKosong}>
+          <IconCheck size={16} />
+          {t('Simpan perubahan')}
+        </button>
+        <button type="button" className="btn-ghost" disabled={sibuk} onClick={onBatal}>
+          {t('Batal')}
+        </button>
+      </div>
+      {galat ? (
+        <p
+          role="alert"
+          className="flex items-start gap-2 rounded-xl bg-[color-mix(in_srgb,var(--critical)_10%,transparent)] px-3.5 py-3 text-[13px] font-semibold text-[var(--critical)]"
+        >
+          <IconAlert size={16} className="mt-px shrink-0" />
+          {galat}
+        </p>
+      ) : null}
+    </form>
+  )
+}
+
+/** Isian yang hanya ditampilkan karena tidak bisa diubah. */
+function IsianTetap({ label, nilai }) {
+  return (
+    <div>
+      <span className="mb-1.5 block label">{label}</span>
+      <p className="flex items-center gap-1.5 py-2.5 text-[14px] font-semibold text-ink">
+        <IconLock size={14} className="shrink-0 text-ink-3" />
+        {nilai}
+      </p>
+    </div>
+  )
+}
 
 /**
  * Kelas yang diampu dosen (sejak 13 Nov 2026): daftar kelas terpilih, masing-masing bisa dilepas, lalu pilihan program
