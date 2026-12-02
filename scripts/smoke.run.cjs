@@ -299,6 +299,15 @@ const ISI = {
     [/Nilai minimum sertifikat[\s\S]{0,200}70/, 'ambang sertifikat 70'],
     [/Menunggu konfirmasi/, 'tanda menunggu konfirmasi'],
   ],
+  '/super/sertifikat': [
+    [/Unggah desain sertifikat dan atur letak data mahasiswa di atasnya/, 'penjelasan halaman Sertifikat'],
+    [/Desain bawaan VIBE: bingkai ganda dan logo UMN/, 'tanpa desain tersimpan: desain bawaan'],
+    [/Unggah desain/, 'tombol unggah desain'],
+    [/Isian sertifikat/, 'daftar isian sertifikat'],
+    [/lembar-pratinjau/, 'pratinjau memakai lembar cetak yang sama', true, true],
+    [/Nama Mahasiswa/, 'pratinjau memakai data contoh'],
+    [/<a(?=[^>]*href="\/super\/sertifikat")(?=[^>]*menu-aktif)[^>]*>/, 'menu Sertifikat aktif', true, true],
+  ],
   '/super/profil': [[/Super Admin/, 'profil berperan Super Admin']],
   '/admin/persetujuan': [
     [/Permintaan Saya/, 'admin biasa melihat judul Permintaan Saya'],
@@ -349,6 +358,7 @@ const RUTE = [
   ['super', '/super/log', 'Log aktivitas (super admin)'],
   ['super', '/super/wewenang', 'Peran & wewenang'],
   ['super', '/super/aturan', 'Aturan sistem'],
+  ['super', '/super/sertifikat', 'Sertifikat (desain)'],
   ['super', '/super/profil', 'Profil super admin'],
   ['dosen', '/dosen', 'Beranda dosen'],
   ['dosen', '/dosen/nilai', 'Unggah nilai dosen'],
@@ -1407,6 +1417,7 @@ const RUTE = [
     ['siap dicetak: lembar belum terpasang sebelum tombol Cetak ditekan', alur.lembarBelumDipasang],
     ['siap dicetak: tombol hidup dan klik mencetak', srLayak.adaTombol && !srLayak.mati && srLayak.dicetak === 1],
     ['siap dicetak: lembar sertifikat memuat nama dan nilai', /Kirana Wulandari/.test(srLayak.isiLembar ?? '') && /nilai akhir [0-9]+ dan predikat [A-D]/.test(srLayak.isiLembar ?? '')],
+    ['siap dicetak: lembar mahasiswa juga dipasang langsung di <body>', srLayak.lembarDiBody === true],
     ['setiap pembukaan cetak tercatat (mahasiswa lalu admin)', alur.jumlahCetak === 2, alur.jumlahCetak],
     ['admin: tombol Cabut akses ada untuk yang Siap dicetak', alur.adaTombolCabut],
     ['admin: Cabut akses membuka panel', alur.panelCabutTerbuka],
@@ -1445,6 +1456,33 @@ const RUTE = [
   gagal += rusakSa.length
   console.log((rusakSa.length ? 'GAGAL  ' : 'OK     ') + 'Halaman Cetak Sertifikat (admin)')
   for (const [ket, ok] of cekSa) console.log('       ' + (ok ? 'v ' : 'x ') + ket)
+
+  const ds = await mod.ujiDesainSertifikat()
+  const cekDs = [
+    ['aturan: angka, rata, dan warna di luar batas dirapikan; spasi teks dipadatkan', ds.rapikanMembatasi],
+    ['aturan: judul kosong yang dicantumkan ditolak, yang tidak dicantumkan boleh', ds.periksaJudulKosong && ds.judulKosongTersembunyiBoleh],
+    ['aturan: isian kalimat yang tidak dikenal ditolak, yang dikenal diisi', ds.isianAsingDitolak && ds.isiPola],
+    ['aturan: lebar dan tinggi PNG serta JPEG dibaca dari isi berkas, PDF ditolak', ds.ukuranGambar],
+    ['aturan: tiga belas jenis huruf, id lama tetap, huruf tak dikenal kembali ke bawaan', ds.jenisHurufDirapikan],
+    ['tanpa desain tersimpan: desain bawaan, sembilan isian tercantum, tanpa bilah simpan', ds.awalBawaan],
+    ['pratinjau memakai data contoh dan isian bisa dipilih', ds.pratinjauContoh],
+    ['memilih Judul membuka isian teksnya', ds.pilihJudul],
+    ['mengubah teks judul langsung tampil di pratinjau dan memunculkan bilah simpan', ds.teksBerubah],
+    ['daftar Jenis huruf: tiga belas huruf, nama ditulis dengan hurufnya sendiri', ds.daftarHuruf],
+    ['memilih huruf sambung: pratinjau memakai hurufnya, Huruf kapital dimatikan', ds.hurufSambung],
+    ['panah menggeser isian 0,5%, Shift+panah 5%', ds.geserPanah && ds.geserPanahBesar],
+    ['isian yang tidak dicentang hilang dari lembar', ds.nomorTidakDicantumkan],
+    ['judul kosong yang dicantumkan ditahan sebelum disimpan', ds.judulKosongDitahan],
+    ['menyimpan: teks, letak, jenis huruf, dan isian yang tidak dicantumkan tersimpan', ds.tersimpan],
+    ['sesudah menyimpan: pesan berhasil, bilah simpan hilang', ds.pesanTersimpan],
+    ['cetak contoh: data contoh dengan desain baru, dilepas sesudah afterprint', ds.cetakContoh],
+    ['lembar cetak admin memakai desain tersimpan', ds.cetakAdminPakaiDesain],
+    ['siapkanDesainCetak memberi desain yang berlaku', ds.siapCetakLokal],
+  ]
+  const rusakDs = cekDs.filter(([, ok]) => !ok)
+  gagal += rusakDs.length
+  console.log((rusakDs.length ? 'GAGAL  ' : 'OK     ') + 'Desain sertifikat (menu Sertifikat Super Admin)')
+  for (const [ket, ok] of cekDs) console.log('       ' + (ok ? 'v ' : 'x ') + ket)
 
   const ak = await ujiAngkatan()
   const cekAk = [
@@ -1500,14 +1538,14 @@ const RUTE = [
   const cekPs = [
     ['super admin diarahkan ke /super, admin biasa ke /admin', ps.arahSuper && ps.arahAdminBiasa],
     ['admin biasa yang membuka /super dikembalikan ke /admin', ps.adminBiasaDitolak],
-    ['menu samping: tujuh butir, semuanya di /super', ps.menuTujuh],
-    ['tiga tugas utama tepat di bawah Pusat Kendali: persetujuan, penilaian, akses', ps.urutanTugas],
+    ['menu samping: delapan butir, semuanya di /super', ps.menuDelapan],
+    ['tugas utama tepat di bawah Pusat Kendali: persetujuan, penilaian, akses, sertifikat', ps.urutanTugas],
     ['menu samping memakai sorotan gelap', ps.menuGelap],
     ['Pusat Kendali tersorot sebagai menu aktif', ps.kendaliAktif],
     ['ada tautan kembali ke panel Admin', ps.keKemahasiswaan],
     ['Pusat Kendali memuat antrean dan rantai pengawasan', ps.isiKendali],
     ['tanpa basis data, log aktivitas dinyatakan tidak tersedia', ps.tanpaServerJujur],
-    ['menu samping dikelompokkan: Utama (4) dan Pengawasan (3)', ps.menuBerkelompok],
+    ['menu samping dikelompokkan: Utama (5, dengan Sertifikat) dan Pengawasan (3)', ps.menuBerkelompok],
     ['tanpa permintaan menunggu, lonceng tidak muncul', ps.tanpaLonceng],
     ['ada permintaan menunggu: lonceng muncul dengan jumlahnya', ps.loncengMenunggu],
     ['grafik nilai tersimpan: enam batang bulanan yang bisa difokus, bukan jumlah pengajuan', ps.grafikBulanan],
@@ -1590,7 +1628,7 @@ const RUTE = [
   const cekMw = [
     ['berjalan tanpa galat', !mw.galat, mw.galat],
     ['sebelum Ubah matriks: tidak ada tombol keterangan', mw.tanpaTombolUbahSebelumMode],
-    ['mode ubah: tombol keterangan di 108 sel, Tambah tindakan, dan Selesai mengubah', mw.modeUbah],
+    ['mode ubah: tombol keterangan di 112 sel, Tambah tindakan, dan Selesai mengubah', mw.modeUbah],
     ['formulir keterangan menyebut isi sel dari aturan server', mw.formulirKeterangan],
     ['formulir tambah tindakan: empat pilihan peran, tombol menunggu nama dan alasan', mw.formulirTambah],
     ['formulir tambah tindakan: tombol aktif setelah nama dan alasan cukup', mw.tambahAktif],

@@ -137,6 +137,12 @@ export const MATRIKS = [
     tindakan: 'Mencetak sertifikat',
     izin: [['syarat', 'sesudah akses cetaknya disetujui'], ['tidak'], ['syarat', 'sesudah akses cetaknya disetujui'], ['syarat', 'sesudah akses cetaknya disetujui']],
   },
+  // /api/sertifikat/desain, penjaga ['superadmin'] (src/server/desainSertifikat.js), menu Sertifikat.
+  {
+    kode: 'UBAH_DESAIN_SERTIFIKAT',
+    tindakan: 'Mengunggah dan mengubah desain sertifikat',
+    izin: [['tidak'], ['tidak'], ['tidak'], ['ya']],
+  },
   // /api/nilai/dosen (unggahNilaiDosen di src/server/pengajuan.js); kelasnya angkatan yang diampu (/api/akses/kelas).
   {
     kode: 'UNGGAH_NILAI',

@@ -41,7 +41,7 @@ Bagian 6 sampai 8 adalah catatan pengembang. Komentar di kode merujuk ke sana de
 | Mahasiswa | Beranda, Transkrip, Peta Perjalanan, Riwayat, Sertifikat, Profil, Tentang VIBE | membaca nilai dan statusnya, mengajukan koreksi nilai, meminta akses cetak sertifikat lalu mencetaknya, bertanya ke Asisten VIBE |
 | Dosen | Beranda, Unggah Nilai, Profil, Tentang VIBE | memantau kelasnya dan mengunggah rekap Excel yang langsung tersimpan; perbaikan untuk angkatan yang sudah selesai atau disahkan, atau aspek yang sudah final, diajukan ke Super Admin; bertanya ke Asisten VIBE |
 | Admin | Beranda, Data Mahasiswa, Nilai Mahasiswa, Cetak Sertifikat, Angkatan, Kurikulum CPMK, Program Studi, Data Master, Log Aktivitas, Permintaan Saya | melihat nilai angkatan yang terbuka untuknya, menjadi lapis pertama koreksi nilai dan akses cetak sertifikat, mencabut akses cetak, mencetak sertifikat; tanda final, bobot, penilaian aspek, aspek CPMK, dan pengesahan angkatan diajukan ke Super Admin |
-| Super Admin | Pusat Kendali, Persetujuan, Penilaian & Bobot, Akses Pengguna, Log Aktivitas, Peran & Wewenang, Aturan Sistem, ditambah seluruh panel admin | menyimpan, mengimpor, dan membatalkan nilai; memutuskan semua permintaan dan lapis kedua; mengelola akun, data master, periode akademik, syarat sertifikat, dan wewenang |
+| Super Admin | Pusat Kendali, Persetujuan, Penilaian & Bobot, Akses Pengguna, Sertifikat, Log Aktivitas, Peran & Wewenang, Aturan Sistem, ditambah seluruh panel admin | menyimpan, mengimpor, dan membatalkan nilai; memutuskan semua permintaan dan lapis kedua; mengelola akun, data master, periode akademik, syarat dan desain sertifikat, dan wewenang |
 
 Panel admin dipegang Biro Kemahasiswaan dan Biro Humaniora. Di layar semua akun admin bernama **Admin**, tetapi setiap orang
 tetap masuk dengan akunnya sendiri (misalnya admin1 dan admin2) dan dibedakan lewat emailnya, termasuk di Log Aktivitas.
@@ -177,6 +177,7 @@ Nama berkas halaman sama dengan label menunya di website. Menu samping dan bilah
 | | Persetujuan | `/super/persetujuan` | `admin/Persetujuan.jsx` |
 | | Penilaian & Bobot | `/super/penilaian` | `super/PenilaianBobot.jsx` |
 | | Akses Pengguna | `/super/akses` | `super/AksesPengguna.jsx` |
+| | Sertifikat (desain lembar sertifikat) | `/super/sertifikat` | `super/Sertifikat.jsx`; lembarnya `mahasiswa/bagian/LembarSertifikat.jsx` |
 | | Log Aktivitas | `/super/log` | `admin/LogAktivitas.jsx` |
 | | Peran & Wewenang | `/super/wewenang` | `super/PeranWewenang.jsx` |
 | | Aturan Sistem | `/super/aturan` | `super/AturanSistem.jsx` |
@@ -309,6 +310,51 @@ final, tidak ada komponen kosong, nilai akhir minimal `AMBANG_SERTIFIKAT`, dan n
 - Sesudah ditolak atau dicabut, mahasiswa boleh mengajukan peninjauan cetak dengan penjelasan wajib (10 sampai 1000 karakter).
 - Sertifikat dicetak atau disimpan sebagai PDF lewat dialog cetak, tidak dikirim lewat email. Kelayakan dihitung ulang setiap
   kali dicetak (lihat Cetak).
+- Rupa lembarnya mengikuti desain yang diunggah Super Admin (lihat Desain sertifikat).
+
+#### Desain sertifikat
+
+Super Admin mengunggah dan mengubah desain lembar sertifikat di menu **Sertifikat** (`/super/sertifikat`,
+`src/halaman/super/Sertifikat.jsx`). Aturan dan bawaannya ada di `src/lib/desainSertifikat.js`, dipakai layar dan server.
+
+- **Gambar latar:** PNG atau JPG seukuran A4, idealnya 3508 × 2480 piksel (lanskap) atau 2480 × 3508 (potret). Peramban
+  menggambarnya ulang di atas latar putih, memperkecilnya sampai sisi panjang paling besar 3508 piksel dan berkas paling
+  besar 3 MB, lalu mengirimnya. Server membaca jenis dan ukurannya dari isi berkas, bukan dari keterangan kiriman, dan
+  menolak gambar yang sisi panjangnya kurang dari 1000 atau lebih dari 7100 piksel. Kertasnya lanskap atau potret mengikuti
+  gambar. Gambar yang perbandingan sisinya bukan A4 tetap utuh dan diberi tepi putih.
+- **Tanpa gambar** lembarnya memakai latar bawaan: bingkai ganda dan logo UMN, A4 lanskap.
+- **Isian:** judul, subjudul, kalimat pengantar, nama mahasiswa, NIM beserta prodi dan fakultas, kalimat capaian, nomor
+  sertifikat, tempat dan tanggal, serta penanda tangan. Setiap isian bisa tidak dicantumkan (misalnya judul yang sudah ada
+  di gambar), digeser di pratinjau dengan tetikus atau tombol panah, dan diatur ukuran huruf (pt), lebar kotak, rata,
+  tebal, miring, huruf kapital, jenis huruf, dan warnanya. Letaknya dalam persen kertas, jadi pratinjau dan hasil cetak
+  sama.
+- **Jenis huruf** (13, `JENIS_HURUF` di `src/lib/desainSertifikat.js`):
+  - **Tanpa kait:** Plus Jakarta Sans dan Montserrat.
+  - **Berkait:** Georgia, Playfair Display, Cormorant Garamond, Libre Baskerville, dan Cinzel.
+  - **Sambung:** Great Vibes, Parisienne, Alex Brush, Pinyon Script, Allura, dan Dancing Script.
+
+  Daftar pilihannya menulis setiap nama dengan huruf itu sendiri. Huruf web disajikan aplikasi lewat `next/font`
+  (`src/halaman/mahasiswa/bagian/hurufSertifikat.js`), tanpa pramuat, jadi berkasnya baru diunduh saat dipakai. Georgia
+  huruf sistem. Memilih huruf sambung mematikan *Huruf kapital*, karena huruf sambung tidak tersambung bila ditulis
+  kapital semua.
+- **Teks** judul, subjudul, kalimat pengantar, kalimat capaian, dan jabatan penanda tangan ditulis dalam bahasa Indonesia dan
+  Inggris; sisi Inggris yang kosong memakai teks Indonesia. Kalimat capaian memakai isian `{nama}`, `{nim}`, `{prodi}`,
+  `{fakultas}`, `{aspek}`, `{semester}`, `{nilai}`, `{huruf}`, dan `{predikat}`; isian lain ditolak.
+- **Pratinjau** adalah lembar cetak yang sama dengan data contoh. *Cetak contoh* mencetak desain yang sedang diubah dengan data
+  contoh, sebelum disimpan, dan tidak tercatat sebagai cetak sertifikat.
+- **Menyimpan** (`POST /api/sertifikat/desain`, hanya Super Admin) tercatat `UBAH_DESAIN_SERTIFIKAT` beserta isian yang berubah,
+  dan langsung berlaku untuk cetak berikutnya. Kiriman membawa versi desain saat halaman dibuka; bila Super Admin lain sudah
+  menyimpan lebih dulu, kiriman ditolak 409.
+- **Penyimpanan:** keterangan desain di baris `DESAIN_SERTIFIKAT` tabel `Konfigurasi`, gambarnya dalam potongan base64
+  512 KB di baris `DESAIN_SERTIFIKAT.GAMBAR.<n>`. Potongan diperlukan karena MariaDB XAMPP menolak satu kiriman di atas 1 MB
+  (`max_allowed_packet`). Baris-baris ini tidak ikut kurikulum, jadi tidak terbawa ke setiap halaman.
+- **Siapa yang membaca:** `/api/data` mengirim keterangan desain (tanpa gambar) ke admin dan ke mahasiswa yang aksesnya
+  *Siap dicetak*. Gambarnya dibuka lewat `GET /api/sertifikat/desain/gambar?v=<versi>` dengan syarat yang sama; versi yang
+  sudah diganti dijawab 409, lalu layar memuat ulang datanya, supaya gambar baru tidak tercetak dengan letak isian yang lama.
+  Gambar dimuat sebelum pencetakan dicatat, jadi gambar yang gagal dimuat tidak terhitung sebagai cetak.
+- **Huruf saat mencetak:** lembar cetak tersembunyi di layar, jadi peramban belum memuat hurufnya sendiri. Sebelum dialog
+  cetak dibuka, `tungguHurufCetak` (`LembarSertifikat.jsx`) memuat huruf web setiap isian, paling lama 5 detik, supaya
+  sertifikat tidak tercetak dengan huruf pengganti.
 
 #### Mengubah syarat kelayakan
 
@@ -414,7 +460,8 @@ halaman dimuat ulang. Kode: `src/components/kerangka/AsistenVibe.jsx`, `src/serv
 Super Admin adalah peran `SUPER_ADMIN` di basis data. Server membacanya sebagai admin bertanda `superAdmin`, jadi pintu
 `['admin']` ikut terbuka untuknya, sedangkan `['superadmin']` hanya untuknya. Peran hanya diatur di basis data.
 
-- Hanya Super Admin: `/api/nilai`, `/api/nilai/rollback`, `/api/usulan/keputusan`, dan `/api/master/*` (tambah dan ubah).
+- Hanya Super Admin: `/api/nilai`, `/api/nilai/rollback`, `/api/usulan/keputusan`, `/api/master/*` (tambah dan ubah), dan
+  `/api/sertifikat/desain` (desain sertifikat).
 - Hanya dosen: `/api/nilai/dosen`. Hanya mahasiswa: `/api/koreksi` dan `/api/sertifikat`.
 - `RequireRole` di layar hanya penjaga tampilan; pintu API selalu memeriksa ulang.
 
@@ -758,6 +805,7 @@ Super Admin punya panel sendiri di `/super`, dan tetap bisa membuka panel admin 
 | `/super/persetujuan` | antrean Setujui/Tolak |
 | `/super/penilaian` | Penilaian & Bobot: editor penilaian aspek dan bobot, langsung berlaku |
 | `/super/akses` | Akses Pengguna |
+| `/super/sertifikat` | Sertifikat: unggah dan ubah desain lembar sertifikat (lihat Sertifikat › Desain sertifikat) |
 | `/super/log` | Log Aktivitas lengkap |
 | `/super/wewenang` | Peran & Wewenang |
 | `/super/aturan` | periode akademik, syarat sertifikat, dan aturan perhitungan yang berlaku |
@@ -1011,8 +1059,10 @@ Ada di keempat panel (`src/components/kerangka/MenuAksesibilitas.jsx`), dengan s
 - Transkrip mencetak `LembarTranskrip.jsx`, lembar resmi yang hanya ada di kertas. Tampilan layar, grafik, dan tombol tidak ikut.
 - Tabel lebar diberi `print:overflow-visible print:min-w-0`, dan latar belang memakai `print-color-adjust: exact`.
 - Alamat kampus di kaki lembar adalah `div` ber-`fixed`, bukan `<footer>`, karena aturan cetak menyembunyikan semua `<footer>`.
-- Sertifikat dicetak A4 lanskap (`LembarSertifikat.jsx`). Lembarnya baru dipasang sesudah `POST /api/sertifikat/cetak`
-  mengizinkan, lalu dilepas pada `afterprint`. Jadi Ctrl+P biasa tidak mencetak sertifikat, dan setiap cetak tercatat.
+- Sertifikat dicetak di selembar A4 tanpa margin kertas (`LembarSertifikat.jsx`), lanskap atau potret mengikuti desainnya.
+  Lembarnya dipasang langsung di `<body>` (`LembarCetak`) baru sesudah gambar desain termuat dan `POST /api/sertifikat/cetak`
+  mengizinkan, lalu dilepas pada `afterprint`. Selama itu hanya lembarnya yang tercetak. Jadi Ctrl+P biasa tidak mencetak
+  sertifikat, dan setiap cetak tercatat. Warnanya dicetak apa adanya (`print-color-adjust: exact`).
 - Admin bisa mencetak atas nama mahasiswa dari Cetak Sertifikat, dengan syarat yang sama.
 
 ### Halaman profil

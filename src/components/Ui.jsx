@@ -441,7 +441,7 @@ export function ScoreRing({ value, size = 132, stroke = 12, color = 'var(--brand
  * bukanya tidak bisa diatur, dan teks terpilihnya terpotong tanpa "…". Pembungkusnya div, bukan <label>: pilihan di
  * dalam <label> ikut "menekan" tombolnya lagi sehingga daftar langsung terbuka kembali.
  */
-export function Select({ label, value, onChange, options, className = '', tampilkan, ringkas = false, kosong = null }) {
+export function Select({ label, value, onChange, options, className = '', tampilkan, gayaPilihan, ringkas = false, kosong = null }) {
   const idLabel = useId()
   // Nilai dikembalikan sebagai teks, seperti <select> yang dulu dipakai di sini.
   const ubah = (o) => onChange(String(o))
@@ -455,6 +455,7 @@ export function Select({ label, value, onChange, options, className = '', tampil
         onChange={ubah}
         options={options}
         tampilkan={tampilkan}
+        gayaPilihan={gayaPilihan}
         kosong={kosong}
         className={className}
       />
@@ -473,6 +474,7 @@ export function Select({ label, value, onChange, options, className = '', tampil
         onChange={ubah}
         options={options}
         tampilkan={tampilkan}
+        gayaPilihan={gayaPilihan}
         kosong={kosong}
       />
     </div>

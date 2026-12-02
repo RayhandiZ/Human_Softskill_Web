@@ -211,6 +211,35 @@ const DARI_DATA = [
   /* Lupa kata sandi (16 Nov 2026): label ATUR_ULANG_SANDI (LABEL_LOG), pesan tautan mati (konstanta TAUTAN_MATI di
      src/server/lupaSandi.js), dan pesan setGalat di AturSandi.jsx yang dibaca lewat t(galat). */
   'Atur ulang kata sandi', 'Tautan ini sudah tidak berlaku. Minta tautan baru.', 'Kedua kata sandi tidak sama.',
+  /* Menu Sertifikat Super Admin (2 Des 2026): nama isian (ELEMEN di src/lib/desainSertifikat.js), pilihan rata, warna,
+     gaya, isian kalimat, dan nama contoh (larik di super/Sertifikat.jsx, lewat t(variabel)); pesan periksaDesain,
+     pengolah gambar (GalatGambar), dan pemuat gambar di store.js (lewat t(e.message)); lalu label log, rincian lognya
+     (LABEL_LOG, LABEL_RINCIAN), dan baris matriks wewenangnya. */
+  'Judul', 'Subjudul', 'Kalimat pengantar', 'Nama mahasiswa', 'NIM, program studi, dan fakultas', 'Kalimat capaian',
+  'Nomor sertifikat', 'Tempat dan tanggal', 'Penanda tangan',
+  'Kiri', 'Tengah', 'Kanan', 'Hitam', 'Abu tua', 'Biru UMN', 'Putih',
+  'Tebal', 'Miring', 'Huruf kapital',
+  'nama', 'NIM', 'program studi', 'fakultas', 'jumlah aspek', 'semester terakhir', 'nilai akhir', 'huruf mutu', 'predikat',
+  'Nama Mahasiswa', 'Nama Lengkap Mahasiswa yang Cukup Panjang Sekali',
+  'Teks judul masih kosong. Isi teksnya, atau sembunyikan judul dari sertifikat.',
+  'Teks subjudul masih kosong. Isi teksnya, atau sembunyikan subjudul dari sertifikat.',
+  'Kalimat pengantar masih kosong. Isi teksnya, atau sembunyikan isian itu dari sertifikat.',
+  'Kalimat capaian masih kosong. Isi teksnya, atau sembunyikan isian itu dari sertifikat.',
+  'Jabatan penanda tangan masih kosong. Isi jabatannya, atau sembunyikan penanda tangan dari sertifikat.',
+  'Kalimat capaian memuat isian dalam kurung kurawal yang tidak dikenal. Pakai isian dari daftar di bawah kalimatnya.',
+  'Semua isian disembunyikan. Tampilkan minimal nama mahasiswa supaya sertifikatnya bermakna.',
+  'Pilih gambar PNG atau JPG. Desain dalam PDF bisa diekspor menjadi PNG lebih dulu.',
+  'Berkasnya lebih dari 25 MB. Perkecil dulu, lalu unggah lagi.',
+  'Gambar ini tidak bisa dibaca. Simpan ulang sebagai PNG atau JPG, lalu unggah lagi.',
+  'Gambarnya terlalu kecil ({lebar} × {tinggi} piksel). Sisi panjangnya minimal 1000 piksel, idealnya 3508 piksel (A4, 300 dpi).',
+  'Gambar ini tetap lebih dari 3 MB setelah diperkecil. Simpan ulang dengan ukuran berkas lebih kecil, lalu unggah lagi.',
+  'Desain sertifikat tidak bisa dibaca dari server. Coba lagi sebentar lagi.',
+  'Gambar desain sertifikat tidak bisa dimuat.', 'Gambar desain sertifikat tidak bisa dibaca peramban.',
+  'Desain sertifikat sudah diubah Super Admin lain sejak halaman ini dibuka. Muat ulang halaman, lalu ulangi perubahan Anda.',
+  'Ubah desain sertifikat', 'Mengunggah dan mengubah desain sertifikat',
+  'Gambar desain', 'Desain bawaan', 'Judul (Inggris)', 'Subjudul (Inggris)', 'Kalimat pengantar (Inggris)',
+  'Kalimat capaian (Inggris)', 'Jabatan penanda tangan', 'Jabatan penanda tangan (Inggris)', 'Kota', 'Nama penanda tangan',
+  'Isian yang letak atau gayanya diubah',
 ]
 /* Sama, tetapi dari src/lib/rules.js: catatan kaki transkrip sementara, dan labelT/alasanT/ringkasT syarat
    sertifikat. */

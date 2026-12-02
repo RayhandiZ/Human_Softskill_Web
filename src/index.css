@@ -593,20 +593,67 @@ body {
   }
 }
 
-/* Sertifikat A4 lanskap; halaman lain tetap potret. */
+/* Sertifikat: selembar A4 tanpa margin kertas, lanskap atau potret mengikuti gambar latar desainnya (README.md ›
+   Sertifikat › Desain sertifikat); halaman lain tetap potret. Margin 0 supaya gambar latar memenuhi kertas, dan supaya
+   peramban tidak menulis judul halaman dan alamat di tepinya. Isiannya diletakkan dalam persen kertas, ukuran hurufnya
+   dalam pt, jadi pratinjau yang diperkecil di menu Sertifikat sama letaknya dengan hasil cetak. */
 @page sertifikat {
   size: A4 landscape;
-  margin: 12mm;
+  margin: 0;
+}
+@page sertifikat-potret {
+  size: A4 portrait;
+  margin: 0;
 }
 .lembar-sertifikat {
   page: sertifikat;
-  height: calc(210mm - 24mm);
+  position: relative;
+  overflow: hidden;
+  width: 297mm;
+  height: 210mm;
+  background: #ffffff;
+  color: #000000;
+  font-family: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, 'Segoe UI', sans-serif;
+  /* Warna teks dan gambar dicetak apa adanya, juga saat "cetak latar belakang" mati: Firefox menggelapkan teks terang. */
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
-/* Sertifikat yang dicetak dari panel admin dipasang langsung di <body>: selama itu hanya ia yang tercetak. */
+.lembar-sertifikat.lembar-potret {
+  page: sertifikat-potret;
+  width: 210mm;
+  height: 297mm;
+}
+/* Lembar cetak dipasang langsung di <body> (LembarCetak): selama itu hanya ia yang tercetak. */
 @media print {
   body:has(> .lembar-sertifikat) > :not(.lembar-sertifikat) {
     display: none !important;
   }
+}
+/* Pratinjau di menu Sertifikat Super Admin: lembar yang sama, diperkecil dengan transform. --skala dipasang di bingkainya,
+   supaya garis pilih dan cincin fokus tetap setebal 1 sampai 2,5 px di layar berapa pun skalanya. */
+.lembar-pratinjau {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.isian-sunting {
+  cursor: move;
+  touch-action: none;
+  border-radius: calc(3px / var(--skala, 1));
+  outline: calc(1px / var(--skala, 1)) dashed transparent;
+  outline-offset: calc(3px / var(--skala, 1));
+}
+.isian-sunting:hover {
+  outline-color: rgb(16 66 129 / 0.55);
+}
+/* Kertasnya selalu putih, jadi warnanya biru tua di kedua tema; cincin putih tipis di luar garis supaya isian terpilih tetap
+   terlihat di atas desain yang gelap. */
+.isian-sunting.isian-terpilih {
+  outline: calc(2px / var(--skala, 1)) dashed #104281;
+  box-shadow: 0 0 0 calc(6px / var(--skala, 1)) rgb(255 255 255 / 0.55);
+}
+.isian-sunting:focus-visible {
+  outline: calc(2.5px / var(--skala, 1)) solid #104281;
+  outline-offset: calc(3px / var(--skala, 1));
 }
 
 /* ------------------------------- panel kaca ------------------------------- */

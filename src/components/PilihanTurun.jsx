@@ -13,7 +13,8 @@ import { IconCheck, IconChevronDown } from './Icons'
    Lihat README.md › Panel Admin › Gerak.
 
    Nama untuk pembaca layar: ringkas memakai label di dalam kotak; selain itu berikan labelOleh (id label di luar)
-   atau ariaLabel (label tak terlihat). Nilai dibandingkan sebagai teks, seperti <select>. */
+   atau ariaLabel (label tak terlihat). Nilai dibandingkan sebagai teks, seperti <select>. gayaPilihan(pilihan) memberi
+   gaya teks setiap pilihan dan nilai terpilih di kotak, misalnya nama huruf yang ditulis dengan huruf itu sendiri. */
 
 const RUANG_MIN = 160
 const RUANG_MAKS = 320
@@ -40,6 +41,7 @@ export default function PilihanTurun({
   onChange,
   options,
   tampilkan,
+  gayaPilihan,
   kosong = null,
   ringkas = false,
   disabled = false,
@@ -283,6 +285,7 @@ export default function PilihanTurun({
         ) : null}
         <span
           id={idNilai}
+          style={adaTerpilih && gayaPilihan ? gayaPilihan(options[iTerpilih]) : undefined}
           className={
             'min-w-0 flex-1 truncate ' + (ringkas ? 'py-2.5 pl-2 pr-1.5 text-sm font-semibold ' : '') + warnaNilai
           }
@@ -343,7 +346,9 @@ export default function PilihanTurun({
                   (terpilih ? 'font-bold text-brand-ink' : 'font-semibold text-ink')
                 }
               >
-                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{tampil(o)}</span>
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" style={gayaPilihan?.(o)}>
+                  {tampil(o)}
+                </span>
                 {terpilih ? <IconCheck size={15} strokeWidth={2.2} className="shrink-0" /> : null}
               </li>
             )

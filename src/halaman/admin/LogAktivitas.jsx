@@ -196,6 +196,21 @@ const LABEL_RINCIAN = {
   jumlahCetak: 'Sudah dibuka untuk dicetak',
   cetakTerakhir: 'Terakhir dibuka untuk dicetak',
   deskripsi: 'Deskripsi',
+  // Desain sertifikat (UBAH_DESAIN_SERTIFIKAT, src/server/desainSertifikat.js): teks dwibahasa dipecah per bahasa.
+  gambar: 'Gambar desain',
+  judul: 'Judul',
+  judulEn: 'Judul (Inggris)',
+  subjudul: 'Subjudul',
+  subjudulEn: 'Subjudul (Inggris)',
+  pengantar: 'Kalimat pengantar',
+  pengantarEn: 'Kalimat pengantar (Inggris)',
+  kalimat: 'Kalimat capaian',
+  kalimatEn: 'Kalimat capaian (Inggris)',
+  jabatan: 'Jabatan penanda tangan',
+  jabatanEn: 'Jabatan penanda tangan (Inggris)',
+  kota: 'Kota',
+  penandaTangan: 'Nama penanda tangan',
+  letakDiubah: 'Isian yang letak atau gayanya diubah',
 }
 
 const KUNCI_NAMA = ['prodi', 'fakultas', 'angkatan', 'label', 'periode', 'dibuka', 'ditutup', 'angkatanTerkunci']
@@ -258,6 +273,8 @@ function teksNilai(v, t, { kunci = null, aksi = null } = {}) {
   if (kunci === 'keputusan') return dari(LABEL_KEPUTUSAN)
   // Rekomendasi admin pada akses cetak sertifikat ('Disarankan' / 'Tidak disarankan', sertifikat.js).
   if (kunci === 'rekomendasi') return t(s)
+  // Nama isian sertifikat dan latar bawaan (UBAH_DESAIN_SERTIFIKAT) ada di kamus; nama berkas gambar tampil apa adanya.
+  if (kunci === 'letakDiubah' || (kunci === 'gambar' && s === 'Desain bawaan')) return t(s)
   // Baris matriks Peran & Wewenang (UBAH_WEWENANG, keterangan sel); nama kebijakan tertulis tidak ada di kamus, jadi
   // tampil apa adanya.
   if (kunci === 'tindakan') return t(s)

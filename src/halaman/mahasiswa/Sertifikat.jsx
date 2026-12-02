@@ -4,12 +4,19 @@ import { IconAlert, IconCheck, IconClock, IconPrint, IconX } from '../../compone
 import { CatatanKaki, StatusTeks } from '../../components/Ui'
 import { kelayakanSertifikat } from '../../lib/rules'
 import { hurufMutu } from '../../lib/scoring'
-import { catatCetakSertifikat, mintaSertifikat, segarkanData, sertifikatMilik, useStore } from '../../lib/store'
+import {
+  catatCetakSertifikat,
+  mintaSertifikat,
+  segarkanData,
+  sertifikatMilik,
+  siapkanDesainCetak,
+  useStore,
+} from '../../lib/store'
 import { keadaanSertifikat } from '../../lib/duaLapis'
 import { useBahasa } from '../../lib/bahasa'
 import { boleh } from '../../lib/wewenang'
 import { useStudent } from './MahasiswaLayout'
-import LembarSertifikat from './bagian/LembarSertifikat'
+import { LembarCetak, tungguHurufCetak } from './bagian/LembarSertifikat'
 
 /* Sertifikat mahasiswa. Sejak rapat 24 Okt 2026 memenuhi seluruh syarat saja belum cukup: mahasiswa meminta akses
    cetak, admin Kemahasiswaan meninjaunya, lalu Super Admin menyetujuinya, baru sertifikat bisa dicetak atau disimpan
@@ -66,7 +73,8 @@ export default function Sertifikat() {
     permintaanDitutup && keadaan === 'bisa_diminta' ? 'Semua syarat nilai dan aspek terpenuhi.' : KALIMAT_IZIN[keadaan]
   const [sibuk, setSibuk] = useState(false)
   const [galat, setGalat] = useState('')
-  const [mencetak, setMencetak] = useState(false)
+  // Desain yang dipakai lembar cetak (menu Sertifikat Super Admin) dan gambar latarnya yang sudah termuat, atau null.
+  const [mencetak, setMencetak] = useState(null)
   const [penjelasan, setPenjelasan] = useState('')
   // Isian penjelasan peninjauan cetak baru muncul setelah tombol Ajukan peninjauan cetak diklik (18 Nov 2026).
   const [formPeninjauan, setFormPeninjauan] = useState(false)
@@ -108,12 +116,15 @@ export default function Sertifikat() {
     setSibuk(true)
     setGalat('')
     try {
+      // Gambar desain dimuat lebih dulu, supaya gambar yang gagal dimuat tidak terhitung sebagai satu kali cetak.
+      const desain = await siapkanDesainCetak()
       // Server mencatat dan memeriksa dulu: akses yang baru dicabut ditolak walau halaman ini dimuat sebelumnya.
       await catatCetakSertifikat(permintaan.id, { aktor: student.name })
-      flushSync(() => setMencetak(true))
+      flushSync(() => setMencetak(desain))
+      await tungguHurufCetak()
       const selesai = () => {
         window.removeEventListener('afterprint', selesai)
-        setMencetak(false)
+        setMencetak(null)
       }
       window.addEventListener('afterprint', selesai)
       window.print()
@@ -130,7 +141,7 @@ export default function Sertifikat() {
       {/* Lembar hanya dipasang selama dialog cetak yang dibuka tombol Cetak / Simpan PDF, jadi Ctrl+P biasa tidak
           menghasilkan sertifikat: setiap cetak tercatat, dan akses yang sudah dicabut tidak bisa dipakai. */}
       {bolehCetak && mencetak ? (
-        <LembarSertifikat student={student} transkrip={t} />
+        <LembarCetak student={student} transkrip={t} desain={mencetak.desain} gambar={mencetak.gambar} />
       ) : (
         <p className="hidden p-8 text-[14px] text-black print:block">
           {teks('Sertifikat hanya bisa dicetak lewat tombol Cetak / Simpan PDF di halaman ini, setelah akses cetaknya disetujui.')}

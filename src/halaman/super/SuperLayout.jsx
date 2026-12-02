@@ -14,6 +14,7 @@ import {
   IconBell,
   IconBook,
   IconBuilding,
+  IconCertificate,
   IconCheckShield,
   IconDocument,
   IconGauge,
@@ -29,13 +30,14 @@ import { kunciSesi, useProfil } from '../../lib/profil'
 
 /* Panel pengawasan Super Admin, terpisah dari panel Kemahasiswaan; lihat README.md › Panel Super Admin dan › Panel kerja. */
 
-// Tiga tugas utama super admin di atas, halaman pengawasan di bawahnya; judul kelompok memisahkan
-// halaman tempat bertindak dari halaman yang hanya dibaca.
+// Tugas utama super admin di atas, halaman pengawasan di bawahnya; judul kelompok memisahkan halaman tempat bertindak
+// dari halaman yang hanya dibaca. Sertifikat (desain lembar sertifikat) ditambah 2 Des 2026.
 const menuSuper = (menunggu) => [
   { to: '/super', label: 'Pusat Kendali', icon: IconGauge, end: true, kelompok: 'Utama' },
   { to: '/super/persetujuan', label: 'Persetujuan', icon: IconCheckShield, lencana: menunggu || null, kelompok: 'Utama' },
   { to: '/super/penilaian', label: 'Penilaian & Bobot', icon: IconDocument, kelompok: 'Utama' },
   { to: '/super/akses', label: 'Akses Pengguna', icon: IconLock, kelompok: 'Utama' },
+  { to: '/super/sertifikat', label: 'Sertifikat', icon: IconCertificate, kelompok: 'Utama' },
   { to: '/super/log', label: 'Log Aktivitas', icon: IconList, kelompok: 'Pengawasan' },
   { to: '/super/wewenang', label: 'Peran & Wewenang', icon: IconUsers, kelompok: 'Pengawasan' },
   { to: '/super/aturan', label: 'Aturan Sistem', icon: IconBook, kelompok: 'Pengawasan' },

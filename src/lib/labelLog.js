@@ -17,6 +17,8 @@ export const LABEL_LOG = {
   UBAH_PERIODE: 'Ubah periode akademik',
   UBAH_SYARAT_SERTIFIKAT: 'Ubah syarat kelayakan sertifikat',
   TANDAI_SYARAT_SERTIFIKAT: 'Tandai syarat sertifikat',
+  // Menu Sertifikat Super Admin: gambar latar, teks, dan letak isian lembar sertifikat (src/server/desainSertifikat.js).
+  UBAH_DESAIN_SERTIFIKAT: 'Ubah desain sertifikat',
   // Sakelar, keterangan per sel, dan kebijakan tertulis di halaman Peran & Wewenang (src/server/wewenang.js).
   UBAH_WEWENANG: 'Ubah wewenang peran',
   UBAH_KETERANGAN_WEWENANG: 'Ubah keterangan wewenang',
@@ -83,6 +85,7 @@ const POLA_SASARAN = [
   [/^kurikulum versi (\S+)$/, (m, t) => t('kurikulum versi {v}', { v: m[1] })],
   [/^periode (Ganjil|Genap) (\S+)$/, (m, t) => t('periode {nama}', { nama: t(m[1]) + ' ' + m[2] })],
   [/^syarat sertifikat$/, (m, t) => t('syarat sertifikat')],
+  [/^desain sertifikat$/, (m, t) => t('desain sertifikat')],
   [/^syarat sertifikat (.+)$/, (m, t) => t('syarat sertifikat {nama}', { nama: m[1] })],
   [/^akun (.+)$/, (m, t) => t('akun {nama}', { nama: m[1] })],
   [/^angkatan (.+)$/, (m, t) => t('angkatan {nama}', { nama: m[1] })],

@@ -1,6 +1,7 @@
 import { db } from './db.js'
 import { KUNCI_VERSI_KURIKULUM, KURIKULUM_TERPASANG, isiKurikulum } from '../lib/curriculum.js'
 import { KUNCI_PERIODE, pasangPeriode, periodeSah } from '../lib/data.js'
+import { KUNCI_DESAIN } from '../lib/desainSertifikat.js'
 
 // Kurikulum (komponen dan indikator) dan timpaan CONFIG dibaca dari basis data, dalam bentuk yang dipasang
 // isiKurikulum() di src/lib/curriculum.js. Selama penanda VERSI_KURIKULUM belum ada (belum di-seed), isi dari
@@ -69,7 +70,11 @@ export async function ambilKurikulum() {
   const [komponen, indikator, pengaturan, aspek] = await Promise.all([
     db.komponen.findMany({ orderBy: [{ urutan: 'asc' }, { id: 'asc' }] }),
     db.indikator.findMany({ orderBy: [{ urutan: 'asc' }, { id: 'asc' }] }),
-    db.konfigurasi.findMany({ where: { kunci: { not: KUNCI_VERSI_KURIKULUM } } }),
+    // Desain sertifikat (src/server/desainSertifikat.js) juga tinggal di Konfigurasi, tetapi bukan pengaturan hitungan dan
+    // gambarnya beberapa MB; tanpa saringan ini ia ikut terkirim di setiap halaman bersama data master.
+    db.konfigurasi.findMany({
+      where: { AND: [{ kunci: { not: KUNCI_VERSI_KURIKULUM } }, { NOT: { kunci: { startsWith: KUNCI_DESAIN } } }] },
+    }),
     // Prisma Client lama (server belum dinyalakan ulang sesudah migrasi aspek_dari_layar) belum punya db.aspek.
     db.aspek ? db.aspek.findMany() : [],
   ])

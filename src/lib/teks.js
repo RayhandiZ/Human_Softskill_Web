@@ -1006,6 +1006,170 @@ export const EN = {
   'Program Pembinaan VIBE': 'VIBE Development Programme',
   'Sertifikat Pembinaan VIBE': 'VIBE Development Certificate',
 
+  /* -------------- menu Sertifikat Super Admin: desain lembar sertifikat -------------- */
+  'Unggah desain sertifikat dan atur letak data mahasiswa di atasnya. Desain yang tersimpan dipakai setiap kali sertifikat dicetak, oleh mahasiswa maupun Admin.':
+    'Upload a certificate design and arrange the student data on it. The saved design is used every time a certificate is printed, by students and Admins alike.',
+  'Cetak contoh': 'Print a sample',
+  'Desain sertifikat': 'Certificate design',
+  'desain sertifikat': 'certificate design',
+  'Ubah desain sertifikat': 'Change certificate design',
+  'Mengunggah dan mengubah desain sertifikat': 'Uploading and changing the certificate design',
+  'Gambar latar seukuran A4. Isian seperti nama dan nilai diletakkan di atasnya oleh sistem saat dicetak.':
+    'An A4-sized background image. The system places fields such as the name and score on top of it when printing.',
+  'Desain bawaan VIBE: bingkai ganda dan logo UMN.': 'Default VIBE design: double border and the UMN logo.',
+  'Desain unggahan yang sedang dipakai.': 'Uploaded design currently in use.',
+  'Gambar baru, belum disimpan.': 'New image, not saved yet.',
+  'Kembali ke desain bawaan VIBE. Belum disimpan.': 'Switching back to the default VIBE design. Not saved yet.',
+  Berkas: 'File',
+  Ukuran: 'Size',
+  piksel: 'pixels',
+  Kertas: 'Paper',
+  'A4 lanskap': 'A4 landscape',
+  'A4 potret': 'A4 portrait',
+  'Kertas A4 lanskap.': 'A4 landscape paper.',
+  'Terakhir diubah {waktu} WIB oleh {oleh}.': 'Last changed {waktu} WIB by {oleh}.',
+  'Terakhir diubah {waktu} WIB.': 'Last changed {waktu} WIB.',
+  'Resolusinya {lebar} × {tinggi} piksel: cukup untuk layar, tetapi bisa kurang tajam saat dicetak. Idealnya 3508 × 2480 piksel.':
+    'Its resolution is {lebar} × {tinggi} pixels: fine on screen, but it may print less sharply. Ideally 3508 × 2480 pixels.',
+  'Perbandingan sisinya bukan A4, jadi ada tepi putih di sisi kertas. Gambarnya tetap utuh, tidak dipotong.':
+    'Its aspect ratio is not A4, so the paper gets white margins at the edges. The image stays whole and is not cropped.',
+  'Batal kembali ke bawaan': 'Keep the uploaded design',
+  'Batalkan gambar baru': 'Discard the new image',
+  'Pakai desain bawaan': 'Use the default design',
+  'Unggah desain': 'Upload design',
+  'Ganti gambar desain': 'Replace design image',
+  'atau seret berkasnya ke sini. PNG atau JPG, idealnya 3508 × 2480 piksel (A4 lanskap, 300 dpi) atau 2480 × 3508 untuk potret. Sisakan ruang kosong untuk nama dan isian lainnya.':
+    'or drag the file here. PNG or JPG, ideally 3508 × 2480 pixels (A4 landscape, 300 dpi) or 2480 × 3508 for portrait. Leave empty space for the name and the other fields.',
+  'Pilih gambar PNG atau JPG. Desain dalam PDF bisa diekspor menjadi PNG lebih dulu.':
+    'Choose a PNG or JPG image. A design in PDF can be exported to PNG first.',
+  'Berkasnya lebih dari 25 MB. Perkecil dulu, lalu unggah lagi.': 'The file is larger than 25 MB. Make it smaller, then upload it again.',
+  'Gambar ini tidak bisa dibaca. Simpan ulang sebagai PNG atau JPG, lalu unggah lagi.':
+    "This image can't be read. Save it again as PNG or JPG, then upload it again.",
+  'Gambarnya terlalu kecil ({lebar} × {tinggi} piksel). Sisi panjangnya minimal 1000 piksel, idealnya 3508 piksel (A4, 300 dpi).':
+    'The image is too small ({lebar} × {tinggi} pixels). Its long side must be at least 1000 pixels, ideally 3508 pixels (A4, 300 dpi).',
+  'Gambar ini tetap lebih dari 3 MB setelah diperkecil. Simpan ulang dengan ukuran berkas lebih kecil, lalu unggah lagi.':
+    'This image is still larger than 3 MB after shrinking. Save it again with a smaller file size, then upload it again.',
+  Pratinjau: 'Preview',
+  'Data contoh': 'Sample data',
+  'Nama pendek': 'Short name',
+  'Nama panjang': 'Long name',
+  'Nama Mahasiswa': 'Student Name',
+  'Nama Lengkap Mahasiswa yang Cukup Panjang Sekali': 'A Rather Long Full Name of a Student for Testing',
+  'Seret isian di pratinjau untuk memindahkannya, atau pilih lalu geser dengan tombol panah (Shift untuk langkah besar).':
+    'Drag a field in the preview to move it, or select it and use the arrow keys (Shift for larger steps).',
+  'Pratinjau memakai data contoh, bukan mahasiswa sungguhan. Cetak contoh juga memakai data contoh dan desain yang sedang diubah, jadi letaknya bisa dicoba di kertas sebelum disimpan.':
+    'The preview uses sample data, not a real student. Print a sample also uses sample data and the design being edited, so you can test the layout on paper before saving.',
+  'Isian sertifikat': 'Certificate fields',
+  'Centang yang dicantumkan. Pilih satu isian untuk mengubah teks, letak, dan gayanya.':
+    'Tick the fields to include. Select a field to change its text, position, and style.',
+  'Cantumkan {isian} di sertifikat': 'Include {isian} on the certificate',
+  'Cantumkan di sertifikat': 'Include on the certificate',
+  'Tidak dicantumkan': 'Not included',
+  'Kembalikan semua isian ke bawaan': 'Reset all fields to default',
+  'Kembalikan isian ini ke bawaan': 'Reset this field to default',
+  Subjudul: 'Subtitle',
+  'Kalimat pengantar': 'Lead-in line',
+  'Nama mahasiswa': 'Student name',
+  'NIM, program studi, dan fakultas': 'Student ID, study programme, and faculty',
+  'Kalimat capaian': 'Achievement statement',
+  'Nomor sertifikat': 'Certificate number',
+  'Tempat dan tanggal': 'Place and date',
+  'Penanda tangan': 'Signatory',
+  'Ukuran dalam pt dan letak dalam persen kertas, sama di pratinjau dan hasil cetak.':
+    'Size in pt and position in percent of the paper, the same in the preview and the printout.',
+  Teks: 'Text',
+  Kalimat: 'Statement',
+  '{isian} (Indonesia)': '{isian} (Indonesian)',
+  '{isian} (Inggris)': '{isian} (English)',
+  'Kosongkan untuk memakai teks Indonesia': 'Leave empty to use the Indonesian text',
+  'Isian dalam kurung kurawal diganti data mahasiswa saat dicetak. Klik untuk menyisipkannya di kalimat yang terakhir diketik.':
+    "Placeholders in curly braces are replaced with the student's data when printing. Click one to insert it into the statement you last typed in.",
+  nama: 'name',
+  fakultas: 'faculty',
+  'jumlah aspek': 'number of aspects',
+  'semester terakhir': 'final semester',
+  'nilai akhir': 'final score',
+  'huruf mutu': 'letter grade',
+  predikat: 'grade',
+  Kota: 'City',
+  'Tanggal cetak ditulis sesudahnya, mengikuti bahasa pencetak.': 'The print date follows it, in the language of whoever prints.',
+  'Nama penanda tangan': "Signatory's name",
+  'Boleh dikosongkan': 'Optional',
+  'Garis tanda tangan': 'Signature line',
+  'Isinya diambil dari data mahasiswa yang dicetak.': "Its content comes from the printed student's data.",
+  'Ukuran huruf': 'Font size',
+  'Lebar kotak': 'Box width',
+  'Dari kiri': 'From left',
+  'Dari atas': 'From top',
+  Rata: 'Alignment',
+  Kiri: 'Left',
+  Tengah: 'Center',
+  Kanan: 'Right',
+  Tebal: 'Bold',
+  Miring: 'Italic',
+  'Huruf kapital': 'All capitals',
+  'Jenis huruf': 'Typeface',
+  'Huruf sambung yang ditulis kapital semua tidak tersambung. Matikan Huruf kapital bila hurufnya terlihat terpisah.':
+    'Script typefaces do not join up in all capitals. Turn off All capitals if the letters look separated.',
+  Warna: 'Color',
+  'Warna lain': 'Other color',
+  Hitam: 'Black',
+  'Abu tua': 'Dark gray',
+  'Biru UMN': 'UMN blue',
+  Putih: 'White',
+  Tengahkan: 'Center',
+  'Ada perubahan desain yang belum disimpan.': 'There are unsaved design changes.',
+  'Simpan desain': 'Save design',
+  'Desain sertifikat tersimpan. Sertifikat yang dicetak sesudah ini memakai desain ini.':
+    'Certificate design saved. Certificates printed from now on use this design.',
+  'Desain sertifikat tidak bisa dibaca dari server, jadi tidak bisa diubah sekarang. Muat ulang halaman sebentar lagi.':
+    "The certificate design couldn't be read from the server, so it can't be changed right now. Reload the page in a moment.",
+  // Pemeriksaan desain (periksaDesain di src/lib/desainSertifikat.js), layar dan server.
+  'Teks judul masih kosong. Isi teksnya, atau sembunyikan judul dari sertifikat.':
+    'The title text is empty. Fill it in, or leave the title off the certificate.',
+  'Teks subjudul masih kosong. Isi teksnya, atau sembunyikan subjudul dari sertifikat.':
+    'The subtitle text is empty. Fill it in, or leave the subtitle off the certificate.',
+  'Kalimat pengantar masih kosong. Isi teksnya, atau sembunyikan isian itu dari sertifikat.':
+    'The lead-in line is empty. Fill it in, or leave that field off the certificate.',
+  'Kalimat capaian masih kosong. Isi teksnya, atau sembunyikan isian itu dari sertifikat.':
+    'The achievement statement is empty. Fill it in, or leave that field off the certificate.',
+  'Jabatan penanda tangan masih kosong. Isi jabatannya, atau sembunyikan penanda tangan dari sertifikat.':
+    "The signatory's position is empty. Fill it in, or leave the signatory off the certificate.",
+  'Kalimat capaian memuat isian dalam kurung kurawal yang tidak dikenal. Pakai isian dari daftar di bawah kalimatnya.':
+    'The achievement statement contains an unknown placeholder in curly braces. Use the placeholders listed below the statement.',
+  'Semua isian disembunyikan. Tampilkan minimal nama mahasiswa supaya sertifikatnya bermakna.':
+    'All fields are hidden. Include at least the student name so the certificate means something.',
+  // Pesan server (src/server/desainSertifikat.js) dan pemuat gambar di store.js.
+  'Gambar desain harus PNG atau JPG.': 'The design image must be PNG or JPG.',
+  'Gambar desain lebih dari 4 MB. Perkecil dulu, lalu unggah lagi.': 'The design image is larger than 4 MB. Make it smaller, then upload it again.',
+  'Berkas gambar desain rusak atau tidak terbaca.': 'The design image file is damaged or unreadable.',
+  'Gambar desain terlalu kecil. Sisi panjangnya minimal 1000 piksel, idealnya 3508 piksel (A4, 300 dpi).':
+    'The design image is too small. Its long side must be at least 1000 pixels, ideally 3508 pixels (A4, 300 dpi).',
+  'Gambar desain terlalu besar. Sisi panjangnya paling banyak 7100 piksel.': 'The design image is too large. Its long side can be at most 7100 pixels.',
+  'Desain sertifikat sudah diubah Super Admin lain sejak halaman ini dibuka. Muat ulang halaman, lalu ulangi perubahan Anda.':
+    'Another Super Admin changed the certificate design after this page was opened. Reload the page, then make your changes again.',
+  'Tidak ada perubahan desain untuk disimpan.': 'There are no design changes to save.',
+  'Belum ada desain sertifikat yang diunggah.': 'No certificate design has been uploaded yet.',
+  'Desain sertifikat baru saja diganti. Muat ulang halaman, lalu coba lagi.': 'The certificate design was just replaced. Reload the page, then try again.',
+  'Desain sertifikat hanya dibuka untuk mencetak sertifikat yang akses cetaknya sudah disetujui.':
+    'The certificate design only opens for printing certificates whose print access has been approved.',
+  'Gambar desain sertifikat tidak lengkap di basis data. Unggah ulang desainnya dari menu Sertifikat.':
+    'The certificate design image is incomplete in the database. Upload the design again from the Certificate menu.',
+  'Desain sertifikat tidak bisa dibaca dari server. Coba lagi sebentar lagi.':
+    "The certificate design couldn't be read from the server. Try again in a moment.",
+  'Gambar desain sertifikat tidak bisa dimuat.': "The certificate design image couldn't be loaded.",
+  'Gambar desain sertifikat tidak bisa dibaca peramban.': "The browser couldn't read the certificate design image.",
+  // Rincian log UBAH_DESAIN_SERTIFIKAT (LABEL_RINCIAN di admin/LogAktivitas.jsx).
+  'Gambar desain': 'Design image',
+  'Desain bawaan': 'Default design',
+  'Judul (Inggris)': 'Title (English)',
+  'Subjudul (Inggris)': 'Subtitle (English)',
+  'Kalimat pengantar (Inggris)': 'Lead-in line (English)',
+  'Kalimat capaian (Inggris)': 'Achievement statement (English)',
+  'Jabatan penanda tangan': "Signatory's position",
+  'Jabatan penanda tangan (Inggris)': "Signatory's position (English)",
+  'Isian yang letak atau gayanya diubah': 'Fields whose position or style changed',
+
   /* ----------------------------- kurikulum: bobot ----------------------------- */
   'Atur bobot komponen asesmen di setiap aspek. Bobot berlaku untuk semua angkatan, dan nilai yang sudah masuk langsung dihitung ulang dengannya.':
     'Set the weights of the assessment components in each aspect. Weights apply to every cohort, and scores already entered are recalculated with them straight away.',

@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { createPortal, flushSync } from 'react-dom'
+import { flushSync } from 'react-dom'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import LembarSertifikat from '../mahasiswa/bagian/LembarSertifikat'
+import { LembarCetak, tungguHurufCetak } from '../mahasiswa/bagian/LembarSertifikat'
 import {
   Card,
   CatatanKaki,
@@ -26,6 +26,7 @@ import {
   catatCetakSertifikat,
   putuskanSertifikat,
   segarkanData,
+  siapkanDesainCetak,
   useStore,
 } from '../../lib/store'
 import { LABEL_SARAN, LABEL_SERTIFIKAT, keadaanSertifikat, statusGiliran } from '../../lib/duaLapis'
@@ -98,7 +99,10 @@ export default function CetakSertifikat() {
 
   const cetak = async (s, p) => {
     setGalatCetak('')
+    let desain
     try {
+      // Desain Super Admin (menu Sertifikat) dan gambarnya dimuat dulu, supaya yang gagal dimuat tidak terhitung cetak.
+      desain = await siapkanDesainCetak()
       // Dicatat dan diperiksa server dulu: akses yang baru dicabut di jendela lain ditolak di sini.
       await catatCetakSertifikat(p.id, { aktor: admin?.officer })
     } catch (e) {
@@ -106,7 +110,8 @@ export default function CetakSertifikat() {
       segarkanData()
       return
     }
-    flushSync(() => setDicetak(s))
+    flushSync(() => setDicetak({ s, ...desain }))
+    await tungguHurufCetak()
     const selesai = () => {
       window.removeEventListener('afterprint', selesai)
       setDicetak(null)
@@ -343,9 +348,14 @@ export default function CetakSertifikat() {
       </CatatanKaki>
 
       {/* Dipasang di <body> hanya selama mencetak; lihat README.md › Cetak. */}
-      {dicetak
-        ? createPortal(<LembarSertifikat student={dicetak} transkrip={transkripOf(dicetak)} />, document.body)
-        : null}
+      {dicetak ? (
+        <LembarCetak
+          student={dicetak.s}
+          transkrip={transkripOf(dicetak.s)}
+          desain={dicetak.desain}
+          gambar={dicetak.gambar}
+        />
+      ) : null}
     </div>
   )
 }

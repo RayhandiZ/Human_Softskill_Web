@@ -20,13 +20,28 @@ import {
   PERMINTAAN_SERTIFIKAT,
   bersihkanPerubahan,
   catatCetakSertifikat,
+  desainSertifikatBerlaku,
   mintaSertifikat,
   muatAkses,
   permintaanMenunggu,
   putuskanKoreksi,
   putuskanSertifikat,
   segarkanData,
+  siapkanDesainCetak,
+  simpanDesainSertifikat,
 } from '../src/lib/store'
+import {
+  DESAIN_BAWAAN,
+  HURUF,
+  JENIS_HURUF,
+  TATA_BAWAAN,
+  bacaUkuranGambar,
+  gayaIsian,
+  isiPola,
+  isianAsing,
+  periksaDesain,
+  rapikanDesain,
+} from '../src/lib/desainSertifikat'
 import { aturJalur, rekamNavigasi } from './palsu-next-navigation'
 import { jalurMulus } from '../src/lib/kurva'
 import { SAKELAR, pasangWewenang } from '../src/lib/wewenang'
@@ -61,6 +76,7 @@ import PeranWewenang from '../src/halaman/super/PeranWewenang'
 import AturanSistem from '../src/halaman/super/AturanSistem'
 import PenilaianBobot from '../src/halaman/super/PenilaianBobot'
 import AksesPengguna from '../src/halaman/super/AksesPengguna'
+import SertifikatSuper from '../src/halaman/super/Sertifikat'
 import DosenLayout from '../src/halaman/dosen/DosenLayout'
 import BerandaDosen from '../src/halaman/dosen/Beranda'
 import UnggahNilai from '../src/halaman/dosen/UnggahNilai'
@@ -202,6 +218,7 @@ const RUTE = {
   '/super/log': { pohon: () => superAdmin(<LogAktivitas />) },
   '/super/wewenang': { pohon: () => superAdmin(<PeranWewenang />) },
   '/super/aturan': { pohon: () => superAdmin(<AturanSistem />) },
+  '/super/sertifikat': { pohon: () => superAdmin(<SertifikatSuper />) },
   '/super/profil': { pohon: () => superAdmin(<Profil />) },
   '/dosen': { pohon: () => dosen(<BerandaDosen />) },
   '/dosen/nilai': { pohon: () => dosen(<UnggahNilai />) },
@@ -1978,9 +1995,12 @@ export async function ujiSertifikat(studentId) {
   window.print = () => { dicetak++ }
   if (tombol) await klik(tombol, 1)
   window.print = cetakAsli
-  const lembar = el.querySelector('.lembar-sertifikat')
+  // Lembar cetak dipasang langsung di <body> (LembarCetak), sama dengan di panel admin, supaya tidak tergeser tata letak
+  // halaman saat dicetak tanpa margin kertas.
+  const lembar = [...document.body.children].find((n) => n.classList.contains('lembar-sertifikat')) ?? null
   const hasil = {
     adaTombol: Boolean(tombol),
+    lembarDiBody: Boolean(lembar) && !el.contains(lembar),
     mati: Boolean(tombol?.disabled),
     dicetak,
     // Disaring ke bagian syarat; menu sidebar juga daftar ul > li.
@@ -2036,6 +2056,187 @@ export async function ujiSertifikatAdmin(studentId) {
     dilepasSesudahAfterprint: !document.querySelector('.lembar-sertifikat'),
   }
   lepas()
+  if (lama) window.localStorage.setItem('sk5c.session', lama)
+  else window.localStorage.removeItem('sk5c.session')
+  return hasil
+}
+
+/* --------------------------------------------------------------------------
+   Desain sertifikat (menu Sertifikat Super Admin, 2 Des 2026). Mode lokal menyimpan desain di memori. Gambar unggahan
+   tidak bisa diolah jsdom (tanpa kanvas), jadi yang diuji: aturan desain, teks, letak lewat papan ketik, isian yang
+   tidak dicantumkan, pemeriksaan sebelum simpan, penyimpanan, cetak contoh, dan lembar cetak admin yang ikut desainnya.
+   Desainnya dikembalikan ke isian bawaan sesudahnya.
+   -------------------------------------------------------------------------- */
+export async function ujiDesainSertifikat() {
+  const lama = window.localStorage.getItem('sk5c.session')
+  window.localStorage.setItem(
+    'sk5c.session',
+    JSON.stringify({ role: 'admin', superAdmin: true, email: 'super.admin@umn.ac.id', name: 'Super Admin', initials: 'SA' }),
+  )
+  const hasil = {}
+
+  // Aturan murni: batas, pemeriksaan, isian kalimat, dan ukuran gambar dari kepala berkasnya.
+  const rapi = rapikanDesain({
+    tata: { nama: { x: 140, ukuran: 2, rata: 'atas', warna: 'merah' } },
+    teks: { judul: { id: '  Piagam   Penghargaan ', en: '' } },
+  })
+  hasil.rapikanMembatasi =
+    rapi.tata.nama.x === 100 &&
+    rapi.tata.nama.ukuran === 6 &&
+    rapi.tata.nama.rata === 'tengah' &&
+    rapi.tata.nama.warna === '#000000' &&
+    rapi.teks.judul.id === 'Piagam Penghargaan' &&
+    rapi.tata.judul.x === 50
+  hasil.periksaJudulKosong = /judul masih kosong/.test(periksaDesain(rapikanDesain({ teks: { judul: { id: '', en: '' } } })))
+  hasil.judulKosongTersembunyiBoleh =
+    periksaDesain(rapikanDesain({ teks: { judul: { id: '', en: '' } }, tata: { judul: { tampil: false } } })) === ''
+  hasil.isianAsingDitolak =
+    isianAsing('nilai {nilai} {gaji}').join() === 'gaji' &&
+    /tidak dikenal/.test(periksaDesain(rapikanDesain({ teks: { kalimat: { id: 'nilai {gaji}', en: '' } } })))
+  hasil.isiPola = isiPola('{nama} meraih {nilai} {x}', { nama: 'A', nilai: 90 }) === 'A meraih 90 {x}'
+  // Jenis huruf: dua id lama tetap di depan, id yang tidak dikenal kembali ke bawaan, dan setiap huruf web memakai
+  // variabel CSS next/font-nya (hurufSertifikat.js).
+  const rapiHuruf = rapikanDesain({ tata: { nama: { huruf: 'great-vibes' }, judul: { huruf: 'comic-sans' } } })
+  hasil.jenisHurufDirapikan =
+    HURUF.length === 13 &&
+    new Set(HURUF).size === HURUF.length &&
+    HURUF[0] === 'sans' &&
+    HURUF[1] === 'montserrat' &&
+    HURUF.includes('serif') &&
+    rapiHuruf.tata.nama.huruf === 'great-vibes' &&
+    rapiHuruf.tata.judul.huruf === 'sans' &&
+    JENIS_HURUF.every((h) => h.nama && (h.id === 'serif' || /^var\(--font-/.test(h.keluarga))) &&
+    /--font-great-vibes/.test(gayaIsian('nama', { ...TATA_BAWAAN.nama, huruf: 'great-vibes' }).fontFamily) &&
+    /^Georgia/.test(gayaIsian('nama', { ...TATA_BAWAAN.nama, huruf: 'serif' }).fontFamily)
+  const png = new Uint8Array(32)
+  png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0x0d, 0xb4, 0, 0, 0x09, 0xb0])
+  const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, ...new Array(14).fill(0), 0xff, 0xc0, 0, 17, 8, 0x0d, 0xb4, 0x09, 0xb0, 3, ...new Array(12).fill(0)])
+  hasil.ukuranGambar =
+    JSON.stringify(bacaUkuranGambar(png)) === JSON.stringify({ jenis: 'image/png', lebar: 3508, tinggi: 2480 }) &&
+    JSON.stringify(bacaUkuranGambar(jpg)) === JSON.stringify({ jenis: 'image/jpeg', lebar: 2480, tinggi: 3508 }) &&
+    bacaUkuranGambar(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0, 0, 0, 0, 0, 0])) === null
+
+  const { el, lepas } = await pasang('/super/sertifikat')
+  const isian = (id) => el.querySelector('.lembar-pratinjau [data-isian="' + id + '"]')
+  const tombolDaftar = (label) => [...el.querySelectorAll('ul button[aria-pressed]')].find((b) => b.textContent.trim().startsWith(label))
+  const centang = (label) => [...el.querySelectorAll('ul li')].find((li) => li.textContent.includes(label))?.querySelector('input[type="checkbox"]')
+  const isianTeks = () => [...el.querySelectorAll('label')].find((l) => /Teks \(Indonesia\)/.test(l.textContent))?.querySelector('input')
+  const tombol = (re) => [...el.querySelectorAll('button')].find((b) => re.test(b.textContent))
+  const bilahSimpan = () => /Ada perubahan desain yang belum disimpan/.test(el.textContent)
+
+  hasil.awalBawaan =
+    /Desain bawaan VIBE/.test(el.textContent) &&
+    el.querySelectorAll('.lembar-pratinjau [data-isian]').length === 9 &&
+    el.querySelectorAll('ul li input[type="checkbox"]:checked').length === 9 &&
+    !bilahSimpan()
+  hasil.pratinjauContoh =
+    isian('nama')?.textContent === 'Nama Mahasiswa' &&
+    isian('judul')?.textContent === 'Sertifikat' &&
+    /nilai akhir 84 dan predikat A- \(Emerging Professional\)/.test(isian('kalimat')?.textContent ?? '') &&
+    isian('nama')?.getAttribute('role') === 'button'
+
+  await klik(tombolDaftar('Judul'))
+  hasil.pilihJudul = tombolDaftar('Judul')?.getAttribute('aria-pressed') === 'true' && Boolean(isianTeks())
+  await ketik(isianTeks(), 'Piagam Penghargaan')
+  hasil.teksBerubah = isian('judul')?.textContent === 'Piagam Penghargaan' && bilahSimpan()
+
+  // Daftar Jenis huruf: tiga belas huruf, setiap nama ditulis dengan hurufnya sendiri. Judul bawaan berhuruf kapital;
+  // beralih ke huruf sambung mematikan Huruf kapital, dan pratinjau langsung memakai hurufnya.
+  const kotakHuruf = kotakBerlabel(el, 'Jenis huruf')[0]
+  await act(async () => kotakHuruf?.click())
+  const opsiHuruf = [...(document.getElementById(kotakHuruf?.getAttribute('aria-controls') ?? '')?.querySelectorAll('[role="option"]') ?? [])]
+  hasil.daftarHuruf =
+    opsiHuruf.length === 13 &&
+    opsiHuruf.find((o) => o.dataset.nilai === 'great-vibes')?.textContent.trim() === 'Great Vibes' &&
+    /--font-great-vibes/.test(opsiHuruf.find((o) => o.dataset.nilai === 'great-vibes')?.querySelector('span')?.style.fontFamily ?? '') &&
+    Boolean(el.querySelector('.huruf-palsu-variabel [role="listbox"]'))
+  await act(async () => kotakHuruf?.click())
+  const kapitalAwal = isian('judul')?.style.textTransform === 'uppercase'
+  await pilih(kotakHuruf, 'great-vibes')
+  const kotakKapital = [...el.querySelectorAll('label')].find((l) => l.textContent.trim() === 'Huruf kapital')?.querySelector('input')
+  hasil.hurufSambung =
+    kapitalAwal &&
+    /--font-great-vibes/.test(isian('judul')?.style.fontFamily ?? '') &&
+    isian('judul')?.style.textTransform === 'none' &&
+    kotakKapital?.checked === false &&
+    kotakHuruf?.dataset.nilai === 'great-vibes'
+
+  const tekan = async (node, key, shiftKey = false) =>
+    act(async () => {
+      node?.dispatchEvent(new window.KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true }))
+    })
+  const atasAwal = isian('nama')?.style.top
+  await tekan(isian('nama'), 'ArrowDown')
+  hasil.geserPanah = atasAwal === '41.9%' && isian('nama')?.style.top === '42.4%'
+  await tekan(isian('nama'), 'ArrowRight', true)
+  hasil.geserPanahBesar = isian('nama')?.style.left === '55%'
+
+  await klik(centang('Nomor sertifikat'))
+  hasil.nomorTidakDicantumkan = !isian('nomor') && /Tidak dicantumkan/.test(el.textContent)
+
+  await ketik(isianTeks(), '')
+  await klik(tombol(/Simpan desain/))
+  hasil.judulKosongDitahan =
+    /Teks judul masih kosong/.test(el.querySelector('[role="alert"]')?.textContent ?? '') && desainSertifikatBerlaku() == null
+
+  await ketik(isianTeks(), 'Piagam Penghargaan')
+  await klik(tombol(/Simpan desain/))
+  const d = desainSertifikatBerlaku()
+  hasil.tersimpan =
+    d?.versi === 1 &&
+    d.gambar === null &&
+    d.teks.judul.id === 'Piagam Penghargaan' &&
+    d.teks.judul.en === 'Certificate' &&
+    d.tata.nomor.tampil === false &&
+    d.tata.nama.y === 42.4 &&
+    d.tata.nama.x === 55 &&
+    d.tata.judul.huruf === 'great-vibes' &&
+    d.tata.judul.kapital === false
+  hasil.pesanTersimpan = /Desain sertifikat tersimpan/.test(el.querySelector('[role="status"]')?.textContent ?? '') && !bilahSimpan()
+
+  // Cetak contoh: data contoh dengan desain yang sedang diubah, dipasang di <body> sampai afterprint.
+  let isiCetak = null
+  const cetakAsli = window.print
+  window.print = () => {
+    isiCetak = [...document.body.children].find((n) => n.classList.contains('lembar-sertifikat'))?.textContent ?? null
+  }
+  await klik(tombol(/Cetak contoh/))
+  window.print = cetakAsli
+  await act(async () => {
+    window.dispatchEvent(new window.Event('afterprint'))
+  })
+  hasil.cetakContoh =
+    /Piagam Penghargaan/.test(isiCetak ?? '') && /Nama Mahasiswa/.test(isiCetak ?? '') && !document.querySelector('body > .lembar-sertifikat')
+  lepas()
+
+  // Lembar cetak admin memakai desain tersimpan: judul baru, nomor sertifikat tidak dicantumkan. Uji alur sertifikat
+  // sudah membersihkan permintaannya, jadi satu permintaan Siap dicetak dipasang sementara untuk mahasiswa contoh.
+  const m = getStudent('DEMO-LAYAK')
+  const sementara = {
+    id: 'S-UJI-DESAIN',
+    nim: m.nim,
+    nama: m.name,
+    status: 'siap_dicetak',
+    diajukan: '2026-12-02',
+    penjelasan: null,
+    lapis1: null,
+    lapis2: null,
+    ditolak: null,
+    dicabut: null,
+    cetak: { jumlah: 0, terakhir: null, oleh: null },
+  }
+  PERMINTAAN_SERTIFIKAT.unshift(sementara)
+  const cetakAdmin = await ujiSertifikatAdmin('DEMO-LAYAK')
+  PERMINTAAN_SERTIFIKAT.splice(PERMINTAAN_SERTIFIKAT.indexOf(sementara), 1)
+  hasil.cetakAdminPakaiDesain =
+    /Piagam Penghargaan/.test(cetakAdmin.isiLembar) &&
+    new RegExp(m.name).test(cetakAdmin.isiLembar) &&
+    !/Nomor:/.test(cetakAdmin.isiLembar) &&
+    cetakAdmin.dicetak === 1
+  const siap = await siapkanDesainCetak()
+  hasil.siapCetakLokal = siap.desain === desainSertifikatBerlaku() && siap.gambar === null
+
+  await simpanDesainSertifikat({ versi: desainSertifikatBerlaku()?.versi ?? 0, ...structuredClone(DESAIN_BAWAAN), gambar: null })
   if (lama) window.localStorage.setItem('sk5c.session', lama)
   else window.localStorage.removeItem('sk5c.session')
   return hasil
@@ -2502,8 +2703,8 @@ export async function ujiPanelSuper() {
   sesi(true)
   ;({ el, lepas } = await pasang('/super'))
   const menu = [...el.querySelectorAll('aside nav a')]
-  hasil.menuTujuh = menu.length === 7 && menu.every((a) => a.getAttribute('href').startsWith('/super'))
-  hasil.urutanTugas = ['/super/persetujuan', '/super/penilaian', '/super/akses'].every(
+  hasil.menuDelapan = menu.length === 8 && menu.every((a) => a.getAttribute('href').startsWith('/super'))
+  hasil.urutanTugas = ['/super/persetujuan', '/super/penilaian', '/super/akses', '/super/sertifikat'].every(
     (h, i) => menu[i + 1]?.getAttribute('href') === h,
   )
   hasil.menuGelap = menu.every((a) => a.classList.contains('menu-sorot-gelap'))
@@ -2516,7 +2717,7 @@ export async function ujiPanelSuper() {
   hasil.menuBerkelompok =
     JSON.stringify(daftarMenu.map((ul) => document.getElementById(ul.getAttribute('aria-labelledby') ?? '')?.textContent)) ===
       JSON.stringify(['Utama', 'Pengawasan']) &&
-    daftarMenu.map((ul) => ul.querySelectorAll('a').length).join() === '4,3'
+    daftarMenu.map((ul) => ul.querySelectorAll('a').length).join() === '5,3'
   // Lonceng hanya muncul bila ada yang menunggu (README.md › Bahasa visual).
   hasil.tanpaLonceng = permintaanMenunggu().length > 0 || !el.querySelector('header a[href="/super/persetujuan"]')
   lepas()
@@ -4076,7 +4277,8 @@ export async function ujiMatriksWewenang() {
     hasil.tanpaTombolUbahSebelumMode = !tombol(h.el, /^Tambah keterangan$/).length && tombol(h.el, /^Ubah matriks$/).length === 1
     await klik(tombol(h.el, /^Ubah matriks$/)[0])
     hasil.modeUbah =
-      tombol(h.el, /^Tambah keterangan$/).length === 27 * 4 &&
+      // 28 baris bawaan sejak baris desain sertifikat ditambah (2 Des 2026), empat kolom peran.
+      tombol(h.el, /^Tambah keterangan$/).length === 28 * 4 &&
       tombol(h.el, /^Tambah tindakan$/).length === 1 &&
       tombol(h.el, /^Selesai mengubah$/).length === 1
     // Formulir keterangan sel pertama: isi sel dari server sebagai konteks.

@@ -19,7 +19,8 @@ import {
   pasangPeriode,
   resetTranskripCache,
 } from './data.js'
-import { kirim } from './kirim.js'
+import { kirim, laporSesiHabis } from './kirim.js'
+import { periksaDesain, rapikanDesain } from './desainSertifikat.js'
 import { sebabPersetujuan } from './unggahDosen.js'
 import { modeLokal } from './modeData.js'
 import { kunciAkun, pasangProfil } from './profil.js'
@@ -422,6 +423,137 @@ export async function catatCetakSertifikat(id, opsi = {}) {
   return kirim('/api/sertifikat/cetak', { isi: { id } })
 }
 
+/* ---------------------------- desain sertifikat ---------------------------- */
+
+/* Desain lembar sertifikat dari menu Sertifikat Super Admin (src/lib/desainSertifikat.js). Keterangannya datang bersama
+   /api/data untuk admin dan mahasiswa yang bisa mencetak; gambarnya dibuka terpisah (/api/sertifikat/desain/gambar) dan
+   disimpan di memori sebagai object URL, supaya lembar cetak sudah bergambar saat dialog cetak terbuka.
+   null = latar dan isian bawaan; { galat: true } = server gagal membacanya, jadi tidak ada yang dicetak.
+   Lihat README.md › Sertifikat › Desain sertifikat. */
+
+let desainSertifikat = null
+let gambarDesain = { versi: null, url: null, janji: null }
+let urutDesainLokal = 0
+
+export const desainSertifikatBerlaku = () => desainSertifikat
+
+function pasangDesainSertifikat(desain) {
+  desainSertifikat = desain ?? null
+  if (gambarDesain.versi !== (desainSertifikat?.versi ?? null)) lepasGambarDesain()
+}
+
+function lepasGambarDesain() {
+  if (gambarDesain.url?.startsWith('blob:')) URL.revokeObjectURL(gambarDesain.url)
+  gambarDesain = { versi: null, url: null, janji: null }
+}
+
+/** Menunggu gambar di `url` selesai dibaca peramban; tanpa ini dialog cetak bisa terbuka sebelum latarnya tergambar. */
+const tungguGambar = (url) =>
+  new Promise((selesai, gagal) => {
+    const img = new Image()
+    img.onload = () => selesai(url)
+    img.onerror = () => gagal(new Error('Gambar desain sertifikat tidak bisa dibaca peramban.'))
+    img.src = url
+  })
+
+/**
+ * Alamat gambar latar desain `desain` yang sudah termuat (object URL atau data URL), atau null untuk latar bawaan.
+ * Galat dari server dibawa pesannya; `status` 409 berarti desainnya baru diganti, jadi data perlu dimuat ulang.
+ */
+export async function siapkanGambarDesain(desain = desainSertifikat) {
+  if (!desain?.gambar) return null
+  // Mode lokal, dan gambar yang baru dipilih di menu Sertifikat sebelum disimpan.
+  if (desain.gambar.dataUrl) return desain.gambar.dataUrl
+  if (gambarDesain.versi === desain.versi && (gambarDesain.url || gambarDesain.janji)) return gambarDesain.url ?? gambarDesain.janji
+  lepasGambarDesain()
+  const janji = (async () => {
+    let jawaban
+    try {
+      jawaban = await fetch('/api/sertifikat/desain/gambar?v=' + desain.versi)
+    } catch {
+      throw new Error('Server tidak bisa dihubungi. Periksa koneksi, lalu coba lagi.')
+    }
+    if (!jawaban.ok) {
+      const data = await jawaban.json().catch(() => ({}))
+      if (jawaban.status === 401) laporSesiHabis()
+      const galat = new Error(data.galat ?? 'Gambar desain sertifikat tidak bisa dimuat.')
+      galat.status = jawaban.status
+      throw galat
+    }
+    const url = URL.createObjectURL(await jawaban.blob())
+    try {
+      return await tungguGambar(url)
+    } catch (e) {
+      URL.revokeObjectURL(url)
+      throw e
+    }
+  })()
+  gambarDesain = { versi: desain.versi, url: null, janji }
+  try {
+    const url = await janji
+    // Pemuatan yang sudah disusul desain lain tidak dicabut alamatnya: pemanggil ini masih memakainya.
+    if (gambarDesain.janji === janji) gambarDesain = { versi: desain.versi, url, janji: null }
+    return url
+  } catch (e) {
+    if (gambarDesain.janji === janji) gambarDesain = { versi: null, url: null, janji: null }
+    throw e
+  }
+}
+
+/**
+ * Desain yang berlaku beserta gambar latarnya yang sudah termuat, dipanggil sebelum lembar cetak dipasang. Desain yang
+ * diganti Super Admin sejak data dimuat (409) membuat data dimuat ulang sekali, lalu gambarnya diminta lagi.
+ */
+export async function siapkanDesainCetak() {
+  const ambil = async () => {
+    if (desainSertifikat?.galat) {
+      throw new Error('Desain sertifikat tidak bisa dibaca dari server. Coba lagi sebentar lagi.')
+    }
+    return { desain: desainSertifikat, gambar: await siapkanGambarDesain(desainSertifikat) }
+  }
+  try {
+    return await ambil()
+  } catch (e) {
+    if (e.status !== 409 && !desainSertifikat?.galat) throw e
+    await muatDariServer()
+    return ambil()
+  }
+}
+
+/**
+ * Super Admin menyimpan desain dari menu Sertifikat. `gambar`: undefined = tetap, null = kembali ke latar bawaan,
+ * { dataUrl, nama, jenis, lebar, tinggi, ukuran } = gambar baru. `versi`: versi desain saat halaman dibuka (0 bila belum
+ * pernah disimpan); server menolaknya (409) bila sudah ada yang menyimpan lebih dulu.
+ */
+export async function simpanDesainSertifikat({ versi = 0, teks, tata, gambar }) {
+  if (modeLokal()) {
+    const rapi = rapikanDesain({ teks, tata })
+    const masalah = periksaDesain(rapi)
+    if (masalah) throw new Error(masalah)
+    if ((desainSertifikat?.versi ?? 0) !== versi) {
+      throw new Error('Desain sertifikat sudah diubah Super Admin lain sejak halaman ini dibuka. Muat ulang halaman, lalu ulangi perubahan Anda.')
+    }
+    const gambarBaru = gambar === undefined ? desainSertifikat?.gambar ?? null : gambar
+    desainSertifikat = {
+      versi: versi + 1,
+      gambar: gambarBaru,
+      ...rapi,
+      diubah: { waktu: new Date().toISOString().slice(0, 16).replace('T', ' '), oleh: null },
+      lokal: ++urutDesainLokal,
+    }
+    berubah()
+    return { ok: true, versi: desainSertifikat.versi, desain: desainSertifikat }
+  }
+  const hasil = await kirim('/api/sertifikat/desain', {
+    isi: { versi, teks, tata, ...(gambar === undefined ? {} : { gambar: gambar && { dataUrl: gambar.dataUrl, nama: gambar.nama } }) },
+  })
+  pasangDesainSertifikat(hasil.desain)
+  berubah()
+  // Log Aktivitas dan lencana lain ikut dimuat ulang; desain dari jawaban di atas sudah terpasang lebih dulu.
+  await muatDariServer().catch(() => {})
+  return hasil
+}
+
 /* --------------------------- usulan nilai dosen --------------------------- */
 
 /* Usulan lama dari sebelum rapat 24 Okt 2026; dosen kini mengunggah langsung (unggahNilaiDosen di bawah). Yang masih
@@ -753,6 +885,8 @@ export async function muatDariServer() {
     if (isi.wewenang !== undefined) pasangWewenang(isi.wewenang)
     // Hanya dikirim untuk Super Admin (halaman Peran & Wewenang).
     if (isi.matriks !== undefined) pasangMatriks(isi.matriks)
+    // Hanya untuk yang bisa mencetak sertifikat; yang lain tidak memegang desain apa pun.
+    pasangDesainSertifikat(isi.desainSertifikat)
     waktuSegar = new Date()
     muat = { keadaan: 'siap', pesan: null }
     berubah()
@@ -773,6 +907,7 @@ export function kosongkanDataServer() {
   UNGGAHAN_DOSEN.length = 0
   PERMINTAAN_SERTIFIKAT.length = 0
   pasangMatriks({})
+  pasangDesainSertifikat(null)
   muat = { keadaan: 'belum', pesan: null }
   berubah()
 }
