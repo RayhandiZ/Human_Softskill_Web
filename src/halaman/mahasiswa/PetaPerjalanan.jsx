@@ -290,7 +290,7 @@ export default function PetaPerjalanan() {
 
   return (
     <div className="space-y-6">
-      <header className="pt-2">
+      <header className="judul-maju pt-2">
         <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-ink sm:text-[28px]">
           {teks('Peta Perjalanan')}
         </h1>

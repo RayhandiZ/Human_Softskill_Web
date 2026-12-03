@@ -183,7 +183,7 @@ export default function Profil() {
     <form onSubmit={simpan} className="space-y-5">
       {/* --------------------------------- judul -------------------------------- */}
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div className="min-w-0">
+        <div className="judul-maju min-w-0">
           <h1 className="text-[27px] font-extrabold leading-tight tracking-tight text-ink">
             {nama}
             {mahasiswa ? (

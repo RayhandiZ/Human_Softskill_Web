@@ -177,7 +177,7 @@ export default function UnggahNilai() {
 
   return (
     <div className="space-y-5">
-      <header>
+      <header className="judul-maju">
         <h1 className="text-[26px] font-bold tracking-tight text-ink">{t('Unggah Nilai')}</h1>
         <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-2">
           {t('Unggah rekap nilai kelas Anda dari Excel. Periksa perubahannya, lalu simpan: nilainya langsung masuk transkrip mahasiswa.')}{' '}

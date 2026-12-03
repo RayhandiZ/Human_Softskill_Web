@@ -5,6 +5,7 @@ import MenuSamping from './MenuSamping'
 import { PemanduBaca, useAkarAksesibilitas } from './MenuAksesibilitas'
 import { useAksesibilitas } from '../../lib/aksesibilitas'
 import { useTeks } from '../../lib/bahasa'
+import { useBilahSusut } from '../../lib/bilahSusut'
 import { useGulirHalus } from '../../lib/gulirHalus'
 import { useJudulTab } from '../../lib/judulTab'
 import { aturMenuSamping, useMenuSamping } from '../../lib/menuSamping'
@@ -220,6 +221,9 @@ export default function KerangkaKerja({
   const { setelan } = useAksesibilitas()
   useGulirHalus(!setelan.diam)
   const samping = useKelasSamping('kerja')
+  // Kapsul bilah atas memanjang di puncak halaman dan menyusut selebar isi saat digulir; lihat index.css › bilah atas
+  // yang menyusut.
+  const bilah = useBilahSusut()
 
   return (
     // kelasAkar: setelan menu aksesibilitas; lihat index.css › menu aksesibilitas. samping.akar: lebar menu samping
@@ -276,7 +280,7 @@ export default function KerangkaKerja({
       {polos ? (
         <div className="min-h-screen">{children}</div>
       ) : (
-      <div className={'flex min-h-screen flex-col ' + kelasKolom}>
+      <div className={'flex min-h-screen flex-col ' + kelasKolom} {...bilah}>
         {/* ------------------------------ bilah atas ----------------------------- */}
         <header className="kepala-kerja sticky top-0 z-20 print:hidden">
           {/* max-w 1280px: lebar isi <main> (1320px) dikurangi padding 20px kiri dan kanan, jadi tepi kapsul segaris dengan
@@ -292,7 +296,7 @@ export default function KerangkaKerja({
             tetap, supaya kendalinya tidak terdorong keluar layar HP. */}
         <div className="isi-zoom flex flex-1 flex-col" style={a11y.gayaIsi}>
           <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 pb-12 pt-3 sm:px-6 lg:px-5">
-            {meta ? <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">{meta}</div> : null}
+            {meta ? <div className="meta-maju mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">{meta}</div> : null}
 
             {/* Dikunci per jalur supaya animasi masuknya berjalan lagi setiap pindah menu. */}
             <div key={kunci} className="min-w-0 animate-halaman">

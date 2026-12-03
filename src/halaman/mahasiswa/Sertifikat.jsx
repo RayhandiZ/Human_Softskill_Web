@@ -149,7 +149,7 @@ export default function Sertifikat() {
       )}
 
       <div className="space-y-6 print:hidden">
-        <header className="pt-2">
+        <header className="judul-maju pt-2">
           <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-ink sm:text-[28px]">
             {teks('Sertifikat Pembinaan VIBE')}
           </h1>

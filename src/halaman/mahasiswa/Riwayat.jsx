@@ -196,7 +196,7 @@ export default function Riwayat() {
 
   return (
     <div className="space-y-5">
-      <header className="pt-2">
+      <header className="judul-maju pt-2">
         <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-ink sm:text-[28px]">
           {t('Riwayat')}
         </h1>

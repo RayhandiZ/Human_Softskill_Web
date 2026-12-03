@@ -52,7 +52,8 @@ export function SectionTitle({ children, hint }) {
 export function JudulHalaman({ judul, keterangan, aksi = null, children = null }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
+      {/* judul-maju: menjorok sedikit ke dalam dari tepi kartu (index.css › judul halaman). */}
+      <div className="judul-maju min-w-0">
         <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-ink">{judul}</h1>
         {keterangan ? <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-2">{keterangan}</p> : null}
         {children}

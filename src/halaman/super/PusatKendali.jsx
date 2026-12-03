@@ -829,7 +829,7 @@ export default function PusatKendali() {
       {/* Pemilih periode di pojok kanan, tepat di bawah menu akun di bilah atas (lebar isinya sama). Di layar
           sempit ia turun ke baris sendiri, tetap rata kanan. */}
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <div className="min-w-0">
+        <div className="judul-maju min-w-0">
           <p className="text-[13.5px] font-semibold text-ink-2">
             {[t(sapaan()) + (user?.name ? ', ' + user.name : ''), tanggalPanjang(hariIni, bahasa)].join(' · ')}
           </p>

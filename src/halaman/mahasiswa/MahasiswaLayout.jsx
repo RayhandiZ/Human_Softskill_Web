@@ -24,6 +24,7 @@ import { useAuth } from '../../lib/auth'
 import { useTeks } from '../../lib/bahasa'
 import { kunciSesi, useProfil } from '../../lib/profil'
 import { useAksesibilitas } from '../../lib/aksesibilitas'
+import { useBilahSusut } from '../../lib/bilahSusut'
 import { useGulirHalus } from '../../lib/gulirHalus'
 import LoncengMahasiswa from './bagian/LoncengMahasiswa'
 import PeralihanTentang from '../tentang/bagian/PeralihanTentang'
@@ -78,6 +79,9 @@ export default function MahasiswaLayout({ children }) {
   const { setelan } = useAksesibilitas()
   useGulirHalus(!setelan.diam)
   const samping = useKelasSamping('mahasiswa')
+  // Kapsul bilah atas memanjang di puncak halaman dan menyusut selebar isi saat digulir; lihat index.css › bilah atas
+  // yang menyusut.
+  const bilah = useBilahSusut()
 
   /* Tentang VIBE adalah halaman khusus tanpa menu samping, bilah atas, dan footer panel; ia mengatur bilah atasnya sendiri
      (TentangVibe.jsx). Layout ini tetap terpasang dan urutan anaknya sama, supaya setelan aksesibilitas, gulir halus, tombol
@@ -128,18 +132,13 @@ export default function MahasiswaLayout({ children }) {
           <KonteksMahasiswa.Provider value={student}>{children}</KonteksMahasiswa.Provider>
         </div>
       ) : (
-      <div className="flex min-h-screen flex-col">
+      <div className="flex min-h-screen flex-col" {...bilah}>
         {/* ------------------------------ bilah atas ----------------------------- */}
         <header className="bilah-kaca sticky top-0 z-20 print:hidden">
-          {/* Jarak sampingnya sama dengan <main>, jadi tepi kapsul segaris dengan tepi kartu. Mulai layar laptop kapsul berjarak
-              16px dari atas, dan logo di menu samping segaris dengan tengahnya. */}
-          {/* Batas 1344px dan jarak samping 32px: isinya 1280px, selebar isi panel dosen (permintaan pemilik produk, 3 Des
-              2026; batas 1600px sebelumnya terlalu lebar untuk dasbor saat menu samping disembunyikan). Jarak 32px tetap,
-              karena 20px terasa terlalu rapat. Bilah atas, <main>, dan isi footer memakai angka yang sama supaya tepinya
-              segaris. */}
+          {/* Diam selebar isi: batas 1344px dan jarak samping 32px, sama dengan <main> dan isi footer, jadi tepi kapsul
+              segaris dengan tepi kartu. Di puncak halaman kapsulnya memanjang (index.css › bilah atas yang menyusut). */}
           <div className="mx-auto w-full max-w-[1344px] px-4 pb-2 pt-2 sm:px-6 lg:px-8 lg:pt-4">
             <div className="bilah-utilitas flex h-14 items-center gap-1.5 px-2 sm:gap-3 sm:px-3.5">
-              {/* Tombol garis tiga dan logo: di layar kecil, dan di layar lebar selama menu samping disembunyikan. */}
               <PangkalAtas
                 laci={laci}
                 onLaci={() => setLaci(true)}

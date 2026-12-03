@@ -123,7 +123,7 @@ export default function AturanSistem() {
 
   return (
     <div className="space-y-6">
-      <header>
+      <header className="judul-maju">
         <h1 className="text-[26px] font-extrabold tracking-tight text-ink">{t('Aturan Sistem')}</h1>
         <p className="mt-1.5 max-w-2xl text-[14.5px] leading-relaxed text-ink-2">
           {t(

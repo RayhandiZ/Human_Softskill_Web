@@ -309,7 +309,7 @@ export default function PeranWewenang() {
 
   return (
     <div className="space-y-6">
-      <header>
+      <header className="judul-maju">
         <h1 className="text-[26px] font-extrabold tracking-tight text-ink">{t('Peran & Wewenang')}</h1>
         <p className="mt-1.5 max-w-2xl text-[14.5px] leading-relaxed text-ink-2">
           {t('Siapa boleh melakukan apa di VIBE. Empat tindakan bisa Anda tutup sementara lalu buka lagi, dan lewat Ubah matriks setiap sel bisa diberi keterangan serta kebijakan tertulis bisa ditambahkan. Isi Ya/Tidak lainnya ditetapkan server, dan peran akun diatur lewat basis data.')}

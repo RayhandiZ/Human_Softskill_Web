@@ -61,7 +61,7 @@ export default function Beranda() {
   return (
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
+        <div className="judul-maju min-w-0">
           <h1 className="text-[26px] font-bold tracking-tight text-ink">{t('Beranda')}</h1>
           <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ink-2">
             {t('Pantau kelengkapan dan sebaran nilai kelas Anda. Nilai masuk lewat unggahan Excel.')}

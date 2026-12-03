@@ -744,7 +744,7 @@ export default function Beranda() {
     <div className="space-y-5">
       {/* -------------------------------- sapaan ------------------------------- */}
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
+        <div className="judul-maju min-w-0">
           <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-ink sm:text-[28px]">
             {teks(sapaan())}, {student.name.split(' ')[0]}
           </h1>

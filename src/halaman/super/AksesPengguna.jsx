@@ -83,7 +83,7 @@ export default function AksesPengguna() {
 
   return (
     <div className="space-y-6">
-      <header>
+      <header className="judul-maju">
         <h1 className="text-[26px] font-extrabold tracking-tight text-ink">{t('Akses Pengguna')}</h1>
         <p className="mt-1.5 max-w-2xl text-[14.5px] leading-relaxed text-ink-2">
           {t('Tentukan mahasiswa, dosen, dan admin yang boleh masuk ke VIBE. Mencabut akses langsung mengakhiri sesinya dan menolak login berikutnya; datanya tetap tersimpan dan aksesnya bisa dipulihkan kapan saja.')}
