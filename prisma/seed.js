@@ -31,7 +31,7 @@ const AKUN_AWAL = [
   {
     email: 'rayhandi.zulmi@student.umn.ac.id',
     peran: 'MAHASISWA',
-    mahasiswa: { nim: '00000103940', nama: 'Rayhandi Zulmi', prodi: 'Sistem Informasi', angkatanId: '2025B' },
+    mahasiswa: { nim: '00000000000', nama: 'Rayhandi Zulmi', prodi: 'Sistem Informasi', angkatanId: '2025B' },
   },
   {
     email: 'simon.petrus@lecturer.umn.ac.id',

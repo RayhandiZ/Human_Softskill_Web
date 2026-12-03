@@ -1394,7 +1394,7 @@ export async function ujiNamaMaster() {
 export async function ujiImportExcel() {
   const { analisaBerkas, lembarKeTeks } = await import('../src/lib/ingest')
   const { bacaBarisBerkas } = await import('../src/lib/csv')
-  const nim = ['00000103940', '00000103941']
+  const nim = ['00000000000', '0000000041']
   // NIM tersimpan sebagai angka kehilangan nol di depannya; sel kosong dari Excel berupa null.
   const teks = lembarKeTeks([['NIM', 'Nama Mahasiswa', 'Tugas 1'], [103940, 'A, B', 85.5], ['00000103941', 'C', null]], nim)
   const komponenList = getKomponen('A1')
@@ -2184,7 +2184,11 @@ export async function ujiDesainSertifikat() {
     saran.length > 0 &&
     saran.every((o) => STUDENTS.some((s) => s.name === o.value))
   await ketik(kotakNama, 'Budi Santoso Wijaya')
-  hasil.jendelaNamaDiketik = namaJendela() === 'Budi Santoso Wijaya' && isian('nama')?.textContent === 'Nama Mahasiswa'
+  hasil.jendelaNamaDiketik =
+    namaJendela() === 'Budi Santoso Wijaya' &&
+    isian('nama')?.textContent === 'Nama Mahasiswa' &&
+    /^NIM 00000000000 · /.test(jendela()?.querySelector('[data-isian="identitas"]')?.textContent ?? '') &&
+    /SRT\/2023\/00000\//.test(jendela()?.querySelector('[data-isian="nomor"]')?.textContent ?? '')
   await act(async () => {
     document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
   })

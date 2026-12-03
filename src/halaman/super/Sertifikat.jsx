@@ -289,9 +289,10 @@ export default function Sertifikat() {
 
   // Data contoh untuk pratinjau dan Cetak contoh, bukan mahasiswa sungguhan: cetak contoh tidak boleh menjadi jalan pintas
   // mencetak sertifikat tanpa akses cetak. Ukuran nama menyesuaikan panjangnya sendiri (pasIsian), jadi satu nama cukup.
+  // NIM-nya nol semua supaya jelas bukan NIM siapa pun, juga saat nama mahasiswa sungguhan dipilih di pratinjau besar.
   const sampel = {
     name: t('Nama Mahasiswa'),
-    nim: '00000012345',
+    nim: '00000000000',
     program: 'Sistem Informasi',
     faculty: 'Teknik & Informatika',
     angkatanId: '2023',
@@ -377,11 +378,6 @@ export default function Sertifikat() {
         </div>
       </div>
 
-      <CatatanKaki>
-        {t('Pratinjau memakai data contoh, bukan mahasiswa sungguhan. Cetak contoh juga memakai data contoh dan desain yang sedang diubah, jadi letaknya bisa dicoba di kertas sebelum disimpan.')}
-      </CatatanKaki>
-
-      {/* Bilah simpan menempel di bawah layar selama ada perubahan; pesan berhasil tetap di tempatnya sesudah menyimpan. */}
       {adaPerubahan || galat || pesan ? (
         <div className={'z-20 ' + (adaPerubahan ? 'sticky bottom-3' : '')}>
           <div className="card flex flex-wrap items-center justify-between gap-3 px-4 py-3 shadow-[0_12px_32px_-12px_rgba(16,20,50,0.35)] sm:px-5">

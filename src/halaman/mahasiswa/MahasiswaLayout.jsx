@@ -133,10 +133,11 @@ export default function MahasiswaLayout({ children }) {
         <header className="bilah-kaca sticky top-0 z-20 print:hidden">
           {/* Jarak sampingnya sama dengan <main>, jadi tepi kapsul segaris dengan tepi kartu. Mulai layar laptop kapsul berjarak
               16px dari atas, dan logo di menu samping segaris dengan tengahnya. */}
-          {/* Batas 1600px dan jarak samping 32px sejak 11 Nov 2026 (permintaan pemilik produk). Sebelumnya 1200px: di layar
-              1536px isinya diletakkan di tengah dan celah kiri-kanannya 68px, terlalu kosong; 20px kemudian terlalu rapat.
-              Bilah atas, <main>, dan isi footer memakai angka yang sama supaya tepinya segaris. */}
-          <div className="mx-auto w-full max-w-[1600px] px-4 pb-2 pt-2 sm:px-6 lg:px-8 lg:pt-4">
+          {/* Batas 1344px dan jarak samping 32px: isinya 1280px, selebar isi panel dosen (permintaan pemilik produk, 3 Des
+              2026; batas 1600px sebelumnya terlalu lebar untuk dasbor saat menu samping disembunyikan). Jarak 32px tetap,
+              karena 20px terasa terlalu rapat. Bilah atas, <main>, dan isi footer memakai angka yang sama supaya tepinya
+              segaris. */}
+          <div className="mx-auto w-full max-w-[1344px] px-4 pb-2 pt-2 sm:px-6 lg:px-8 lg:pt-4">
             <div className="bilah-utilitas flex h-14 items-center gap-1.5 px-2 sm:gap-3 sm:px-3.5">
               {/* Tombol garis tiga dan logo: di layar kecil, dan di layar lebar selama menu samping disembunyikan. */}
               <PangkalAtas
@@ -179,7 +180,7 @@ export default function MahasiswaLayout({ children }) {
         {/* isi-zoom: "Ukuran tulisan" di menu aksesibilitas memperbesar isi halaman dan footer saja; bilah atas dan
             menu samping tetap, supaya kendalinya tidak terdorong keluar layar HP. */}
         <div className="isi-zoom flex flex-1 flex-col" style={a11y.gayaIsi}>
-          <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 pb-4 pt-2 sm:px-6 lg:px-8">
+          <main className="mx-auto w-full max-w-[1344px] flex-1 px-4 pb-4 pt-2 sm:px-6 lg:px-8">
             <KonteksMahasiswa.Provider value={student}>
               {/* Dikunci per jalur supaya animasi masuknya berjalan lagi setiap pindah menu. */}
               <div key={jalurHalaman} className="animate-halaman">
@@ -189,7 +190,7 @@ export default function MahasiswaLayout({ children }) {
           </main>
 
           {/* Menempel di dasar kolom isi, selebar kolom. kelasIsi sama dengan <main>, jadi isi footer segaris dengan isi halaman. */}
-          <Footer pintasan={PINTASAN} kelasIsi="max-w-[1600px] px-5 sm:px-6 lg:px-8" tentang={TENTANG} />
+          <Footer pintasan={PINTASAN} kelasIsi="max-w-[1344px] px-5 sm:px-6 lg:px-8" tentang={TENTANG} />
         </div>
       </div>
       )}

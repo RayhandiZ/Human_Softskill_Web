@@ -1059,8 +1059,6 @@ export const EN = {
     'Only the name changes. The student ID, study programme, and grade stay as sample data.',
   'Ukurannya menyesuaikan panjang nama: nama pendek memakai ukuran huruf di bawah, nama yang lebih lebar dari kotaknya diperkecil supaya tetap satu baris.':
     'Its size follows the length of the name: a short name uses the font size below, and a name wider than its box is made smaller so it stays on one line.',
-  'Pratinjau memakai data contoh, bukan mahasiswa sungguhan. Cetak contoh juga memakai data contoh dan desain yang sedang diubah, jadi letaknya bisa dicoba di kertas sebelum disimpan.':
-    'The preview uses sample data, not a real student. Print a sample also uses sample data and the design being edited, so you can test the layout on paper before saving.',
   'Isian sertifikat': 'Certificate fields',
   'Centang yang dicantumkan. Pilih satu isian untuk mengubah teks, letak, dan gayanya.':
     'Tick the fields to include. Select a field to change its text, position, and style.',

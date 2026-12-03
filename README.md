@@ -679,9 +679,9 @@ tampilan; menu dan hak akses tetap ditentukan `DosenLayout`, `AdminLayout`, dan 
   - Transisinya hanya terpasang selama `.samping-bergeser`. Mengubah ukuran jendela atau kembali dari Tentang VIBE tidak
     menggeser apa pun. Saat kurangi gerak aktif atau *Hentikan animasi* menyala, menu langsung berpindah tanpa geseran.
   - Selama tersembunyi menu bersifat `inert`. Fokus papan ketik pindah ke tombol yang tetap terlihat.
-- Lebar isi 1320px dengan jarak samping 20px (panel mahasiswa 1600px dan 32px). Kapsul bilah atas panel kerja selebar 1280px,
-  yaitu lebar isi dikurangi jarak samping itu, jadi tepinya segaris dengan tepi kartu di setiap lebar layar. Di bawah 1024px
-  menu pindah ke laci.
+- Lebar isi 1320px dengan jarak samping 20px. Panel mahasiswa memakai 1344px dan 32px, jadi isinya sama lebar, 1280px.
+  Kapsul bilah atas selebar 1280px, yaitu lebar isi dikurangi jarak samping itu, jadi tepinya segaris dengan tepi kartu di
+  setiap lebar layar. Di bawah 1024px menu pindah ke laci.
 - Judul tab peramban mengikuti halaman ("Nilai Mahasiswa · VIBE", `useJudulTab` di `src/lib/judulTab.js`).
 - `KartuAngka` tidak memuat delta atau panah tren, karena datanya keadaan saat ini tanpa pembanding.
 

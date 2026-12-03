@@ -1469,7 +1469,7 @@ const RUTE = [
     ['pratinjau memakai data contoh dan isian bisa dipilih', ds.pratinjauContoh],
     ['satu nama contoh, tanpa pilihan nama pendek atau panjang; nama bertanda data-pas', ds.satuNamaContoh],
     ['tombol mata: jendela pratinjau besar, fokus di kotak nama, saran dari daftar mahasiswa', ds.jendelaTerbuka],
-    ['nama yang diketik hanya mengubah lembar di jendela, bukan pratinjau utama', ds.jendelaNamaDiketik],
+    ['nama yang diketik hanya mengubah lembar di jendela, bukan pratinjau utama; NIM contoh nol semua', ds.jendelaNamaDiketik],
     ['Esc menutup jendela, fokus kembali ke tombol mata; nama diingat, tombol Tutup menutup', ds.jendelaTertutup && ds.jendelaIngatNama],
     ['memilih Judul membuka isian teksnya', ds.pilihJudul],
     ['mengubah teks judul langsung tampil di pratinjau dan memunculkan bilah simpan', ds.teksBerubah],

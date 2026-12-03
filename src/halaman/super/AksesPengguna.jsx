@@ -312,7 +312,9 @@ function BarisAkun({ a, milikSaya, terbuka, onBuka, onTutup, onGanti, onPesan, o
 
   return (
     <li className="px-5 py-4 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+      {/* Selalu bertumpuk: nama dan rinciannya di atas, status dan tombol di bawahnya, di ketiga tab. Dengan flex-wrap
+          di satu baris, tombol akun yang rinciannya pendek naik ke kanan nama sementara yang lain turun ke bawah. */}
+      <div className="flex flex-col gap-2.5">
         <div className="flex min-w-0 items-center gap-3">
           <Avatar initials={inisial(a)} size={36} />
           <div className="min-w-0">
