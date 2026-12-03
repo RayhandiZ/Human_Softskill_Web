@@ -1,3 +1,4 @@
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { IconLogo } from '../../../components/Icons'
 import { CONFIG } from '../../../lib/config'
@@ -32,6 +33,37 @@ function LatarBawaan() {
   )
 }
 
+// Nama yang tidak muat satu baris diperkecil paling jauh sampai separuh ukuran yang diatur; lebih panjang lagi, baru
+// dipecah menjadi dua baris. Sisa 1,5% menampung selisih lebar huruf antara layar dan mesin cetak.
+const SKALA_PAS_MIN = 0.5
+const SISA_PAS = 0.985
+
+/**
+ * Ukuran huruf isian bertanda data-pas (nama mahasiswa) disesuaikan dengan panjang teksnya: ukuran yang diatur Super Admin
+ * menjadi ukuran terbesar, dan nama yang lebih lebar dari kotaknya diperkecil sampai muat satu baris. Diukur dari tata
+ * letak sebenarnya (huruf, tebal, kapital, jarak huruf), jadi isian yang belum tertata (lembar cetak yang tersembunyi)
+ * dibiarkan; lembar itu disesuaikan tungguHurufCetak sebelum dialog cetak dibuka.
+ */
+export function pasIsian(akar) {
+  for (const el of akar.querySelectorAll('[data-pas]')) {
+    const teks = el.firstElementChild
+    if (!teks || !el.getBoundingClientRect().width) continue
+    const ukuran = Number(el.dataset.pas)
+    const min = ukuran * SKALA_PAS_MIN
+    let u = ukuran
+    el.style.fontSize = u + 'pt'
+    el.style.whiteSpace = 'nowrap'
+    // Lebar teks sebanding dengan ukuran hurufnya; diulang karena pembulatan dan kerning tidak persis sebanding.
+    for (let i = 0; i < 4 && u > min; i++) {
+      const muat = el.getBoundingClientRect().width / teks.getBoundingClientRect().width
+      if (muat >= 1) break
+      u = Math.max(min, Math.floor(u * muat * SISA_PAS * 100) / 100)
+      el.style.fontSize = u + 'pt'
+    }
+    if (teks.getBoundingClientRect().width > el.getBoundingClientRect().width) el.style.whiteSpace = ''
+  }
+}
+
 /**
  * `desain`: desain tersimpan atau draf menu Sertifikat (null = bawaan). `gambar`: alamat gambar latar yang sudah termuat.
  * `pratinjau`: tampil di layar (menu Sertifikat), bukan hanya saat dicetak. `sunting(id)`: atribut tambahan setiap isian di
@@ -40,6 +72,21 @@ function LatarBawaan() {
 export default function LembarSertifikat({ student, transkrip: tr, desain = null, gambar = null, pratinjau = false, sunting = null }) {
   const { t, bahasa } = useBahasa()
   const d = desainLengkap(desain)
+  const akar = useRef(null)
+
+  // Disesuaikan ulang setiap kali digambar (nama, ukuran, lebar, atau huruf berubah), dan sesudah berkas huruf web selesai
+  // diunduh, karena sebelum itu lebarnya diukur dengan huruf pengganti.
+  useLayoutEffect(() => {
+    if (akar.current) pasIsian(akar.current)
+  })
+  useEffect(() => {
+    const huruf = typeof document !== 'undefined' ? document.fonts : null
+    if (!huruf?.addEventListener) return
+    const ulang = () => akar.current && pasIsian(akar.current)
+    huruf.addEventListener('loadingdone', ulang)
+    huruf.ready.then(ulang)
+    return () => huruf.removeEventListener('loadingdone', ulang)
+  }, [])
   const tanggal = new Date().toLocaleDateString(bahasa === 'en' ? 'en-GB' : 'id-ID', {
     day: 'numeric',
     month: 'long',
@@ -78,6 +125,7 @@ export default function LembarSertifikat({ student, transkrip: tr, desain = null
 
   return (
     <section
+      ref={akar}
       className={
         'lembar-sertifikat ' +
         kelasHurufSertifikat +
@@ -93,8 +141,14 @@ export default function LembarSertifikat({ student, transkrip: tr, desain = null
       )}
       {ELEMEN.map(({ id }) =>
         d.tata[id].tampil ? (
-          <div key={id} data-isian={id} style={gayaIsian(id, d.tata[id])} {...(sunting ? sunting(id) : {})}>
-            {isi[id]}
+          <div
+            key={id}
+            data-isian={id}
+            data-pas={id === 'nama' ? d.tata.nama.ukuran : undefined}
+            style={gayaIsian(id, d.tata[id])}
+            {...(sunting ? sunting(id) : {})}
+          >
+            {id === 'nama' ? <span>{isi.nama}</span> : isi[id]}
           </div>
         ) : null,
       )}
@@ -113,11 +167,37 @@ export function LembarCetak(props) {
  * tersembunyi di layar (hidden print:block), jadi peramban belum memuat hurufnya sendiri, dan tanpa penantian ini
  * sertifikat bisa tercetak dengan huruf pengganti. Nama keluarga diambil dari gaya terhitung, karena variabel CSS
  * next/font tidak bisa dipakai langsung di document.fonts.load. Huruf yang gagal dimuat tidak menahan pencetakan.
+ * Sesudah hurufnya termuat, ukuran nama disesuaikan dengan panjangnya (pasIsian).
  */
 export async function tungguHurufCetak(batas = 5000) {
-  if (typeof document === 'undefined' || !document.fonts?.load) return
+  if (typeof document === 'undefined') return
   const lembar = [...document.body.children].find((n) => n.classList.contains('lembar-sertifikat'))
   if (!lembar) return
+  if (document.fonts?.load) await muatHurufLembar(lembar, batas)
+  pasLembarTersembunyi(lembar)
+}
+
+/**
+ * Lembar cetak tersembunyi di layar (display none) tidak punya tata letak untuk diukur. Selama pasIsian ia ditata di luar
+ * layar dan tidak terlihat, dengan lebar milimeter yang sama dengan kertasnya, lalu dikembalikan. Ukuran hasilnya tetap
+ * menempel di isiannya saat dicetak.
+ */
+function pasLembarTersembunyi(lembar) {
+  const lama = lembar.getAttribute('style')
+  lembar.style.setProperty('display', 'block', 'important')
+  lembar.style.setProperty('position', 'fixed', 'important')
+  lembar.style.setProperty('left', '-10000px')
+  lembar.style.setProperty('top', '0')
+  lembar.style.setProperty('visibility', 'hidden')
+  try {
+    pasIsian(lembar)
+  } finally {
+    if (lama == null) lembar.removeAttribute('style')
+    else lembar.setAttribute('style', lama)
+  }
+}
+
+async function muatHurufLembar(lembar, batas) {
   const huruf = new Map()
   for (const el of lembar.querySelectorAll('[data-isian], [data-isian] *')) {
     const teks = el.textContent.trim()

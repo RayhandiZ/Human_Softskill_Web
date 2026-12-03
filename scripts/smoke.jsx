@@ -77,6 +77,7 @@ import AturanSistem from '../src/halaman/super/AturanSistem'
 import PenilaianBobot from '../src/halaman/super/PenilaianBobot'
 import AksesPengguna from '../src/halaman/super/AksesPengguna'
 import SertifikatSuper from '../src/halaman/super/Sertifikat'
+import { pasIsian } from '../src/halaman/mahasiswa/bagian/LembarSertifikat'
 import DosenLayout from '../src/halaman/dosen/DosenLayout'
 import BerandaDosen from '../src/halaman/dosen/Beranda'
 import UnggahNilai from '../src/halaman/dosen/UnggahNilai'
@@ -2116,6 +2117,33 @@ export async function ujiDesainSertifikat() {
     JSON.stringify(bacaUkuranGambar(jpg)) === JSON.stringify({ jenis: 'image/jpeg', lebar: 2480, tinggi: 3508 }) &&
     bacaUkuranGambar(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0, 0, 0, 0, 0, 0])) === null
 
+  // Ukuran nama menyesuaikan panjangnya (pasIsian). jsdom tidak menata halaman, jadi lebar kotak dan teksnya dipalsukan:
+  // lebar teks sebanding dengan ukuran hurufnya, kotaknya 300 px (0 = belum tertata).
+  const pas = (pxPerPt, lebarKotak = 300) => {
+    const akar = document.createElement('section')
+    akar.innerHTML = '<div data-pas="20" style="font-size: 20pt"><span>Nama</span></div>'
+    const kotak = akar.firstChild
+    kotak.getBoundingClientRect = () => ({ width: lebarKotak })
+    kotak.firstChild.getBoundingClientRect = () => ({ width: parseFloat(kotak.style.fontSize) * pxPerPt })
+    pasIsian(akar)
+    return { ukuran: parseFloat(kotak.style.fontSize), baris: kotak.style.whiteSpace }
+  }
+  const namaPendek = pas(10)
+  const namaPanjang = pas(20)
+  const namaTerlaluPanjang = pas(50)
+  const belumTertata = pas(20, 0)
+  hasil.ukuranNamaMenyesuaikan =
+    namaPendek.ukuran === 20 &&
+    namaPendek.baris === 'nowrap' &&
+    namaPanjang.ukuran < 15 &&
+    namaPanjang.ukuran * 20 <= 300 &&
+    namaPanjang.ukuran * 20 > 290 &&
+    namaPanjang.baris === 'nowrap' &&
+    namaTerlaluPanjang.ukuran === 10 &&
+    namaTerlaluPanjang.baris === '' &&
+    belumTertata.ukuran === 20 &&
+    belumTertata.baris === ''
+
   const { el, lepas } = await pasang('/super/sertifikat')
   const isian = (id) => el.querySelector('.lembar-pratinjau [data-isian="' + id + '"]')
   const tombolDaftar = (label) => [...el.querySelectorAll('ul button[aria-pressed]')].find((b) => b.textContent.trim().startsWith(label))
@@ -2134,6 +2162,37 @@ export async function ujiDesainSertifikat() {
     isian('judul')?.textContent === 'Sertifikat' &&
     /nilai akhir 84 dan predikat A- \(Emerging Professional\)/.test(isian('kalimat')?.textContent ?? '') &&
     isian('nama')?.getAttribute('role') === 'button'
+  // Satu nama contoh; pilihan nama pendek atau panjang sudah tidak ada, nama diberi ukuran terbesarnya untuk pasIsian.
+  hasil.satuNamaContoh =
+    isian('nama')?.dataset.pas === '22.5' &&
+    isian('nama')?.firstElementChild?.tagName === 'SPAN' &&
+    !/Nama panjang/.test(el.textContent)
+
+  // Tombol mata: jendela pratinjau besar di <body>, fokus di kotak nama, saran nama dari daftar mahasiswa. Nama yang
+  // diketik hanya mengubah lembar di jendela; Esc menutupnya dan fokus kembali ke tombol mata.
+  const tombolMata = el.querySelector('button[aria-label="Lihat pratinjau dengan nama mahasiswa"]')
+  await klik(tombolMata)
+  const jendela = () => document.querySelector('body > [role="dialog"][aria-modal="true"]')
+  const namaJendela = () => jendela()?.querySelector('.lembar-pratinjau [data-isian="nama"]')?.textContent
+  const kotakNama = jendela()?.querySelector('input[list]')
+  const saran = kotakNama ? [...document.getElementById(kotakNama.getAttribute('list'))?.querySelectorAll('option') ?? []] : []
+  hasil.jendelaTerbuka =
+    Boolean(jendela()) &&
+    /Pratinjau sertifikat/.test(jendela()?.textContent ?? '') &&
+    document.activeElement === kotakNama &&
+    namaJendela() === 'Nama Mahasiswa' &&
+    saran.length > 0 &&
+    saran.every((o) => STUDENTS.some((s) => s.name === o.value))
+  await ketik(kotakNama, 'Budi Santoso Wijaya')
+  hasil.jendelaNamaDiketik = namaJendela() === 'Budi Santoso Wijaya' && isian('nama')?.textContent === 'Nama Mahasiswa'
+  await act(async () => {
+    document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+  })
+  hasil.jendelaTertutup = !jendela() && document.activeElement === tombolMata
+  await klik(tombolMata)
+  hasil.jendelaIngatNama = namaJendela() === 'Budi Santoso Wijaya'
+  await klik(jendela()?.querySelector('button[aria-label="Tutup pratinjau"]'))
+  hasil.jendelaIngatNama = hasil.jendelaIngatNama && !jendela()
 
   await klik(tombolDaftar('Judul'))
   hasil.pilihJudul = tombolDaftar('Judul')?.getAttribute('aria-pressed') === 'true' && Boolean(isianTeks())
@@ -2207,6 +2266,26 @@ export async function ujiDesainSertifikat() {
   })
   hasil.cetakContoh =
     /Piagam Penghargaan/.test(isiCetak ?? '') && /Nama Mahasiswa/.test(isiCetak ?? '') && !document.querySelector('body > .lembar-sertifikat')
+
+  // Kotak centang induk Semua isian: setengah tercentang selagi Nomor sertifikat tidak dicantumkan; klik menghapus
+  // semua centang, klik lagi mencentang semua. Perubahannya lalu dibatalkan.
+  const induk = () => [...el.querySelectorAll('label')].find((l) => /^Semua isian/.test(l.textContent.trim()))
+  const kotakInduk = () => induk()?.querySelector('input[type="checkbox"]')
+  const tercentang = () => el.querySelectorAll('ul li input[type="checkbox"]:checked').length
+  hasil.indukSebagian =
+    kotakInduk()?.indeterminate === true && kotakInduk()?.checked === false && /8 dari 9 dicantumkan/.test(induk()?.textContent ?? '')
+  await klik(kotakInduk())
+  hasil.indukKosongkan =
+    tercentang() === 0 &&
+    el.querySelectorAll('.lembar-pratinjau [data-isian]').length === 0 &&
+    kotakInduk()?.indeterminate === false &&
+    kotakInduk()?.checked === false &&
+    /0 dari 9 dicantumkan/.test(induk()?.textContent ?? '') &&
+    bilahSimpan()
+  await klik(kotakInduk())
+  hasil.indukCentangSemua = tercentang() === 9 && kotakInduk()?.checked === true && kotakInduk()?.indeterminate === false
+  await klik(tombol(/Batalkan perubahan/))
+  hasil.indukDibatalkan = tercentang() === 8 && !bilahSimpan()
   lepas()
 
   // Lembar cetak admin memakai desain tersimpan: judul baru, nomor sertifikat tidak dicantumkan. Uji alur sertifikat

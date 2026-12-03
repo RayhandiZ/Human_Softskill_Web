@@ -1465,7 +1465,12 @@ const RUTE = [
     ['aturan: lebar dan tinggi PNG serta JPEG dibaca dari isi berkas, PDF ditolak', ds.ukuranGambar],
     ['aturan: tiga belas jenis huruf, id lama tetap, huruf tak dikenal kembali ke bawaan', ds.jenisHurufDirapikan],
     ['tanpa desain tersimpan: desain bawaan, sembilan isian tercantum, tanpa bilah simpan', ds.awalBawaan],
+    ['aturan: nama yang tidak muat diperkecil sampai satu baris, paling kecil separuh, lalu boleh dua baris', ds.ukuranNamaMenyesuaikan],
     ['pratinjau memakai data contoh dan isian bisa dipilih', ds.pratinjauContoh],
+    ['satu nama contoh, tanpa pilihan nama pendek atau panjang; nama bertanda data-pas', ds.satuNamaContoh],
+    ['tombol mata: jendela pratinjau besar, fokus di kotak nama, saran dari daftar mahasiswa', ds.jendelaTerbuka],
+    ['nama yang diketik hanya mengubah lembar di jendela, bukan pratinjau utama', ds.jendelaNamaDiketik],
+    ['Esc menutup jendela, fokus kembali ke tombol mata; nama diingat, tombol Tutup menutup', ds.jendelaTertutup && ds.jendelaIngatNama],
     ['memilih Judul membuka isian teksnya', ds.pilihJudul],
     ['mengubah teks judul langsung tampil di pratinjau dan memunculkan bilah simpan', ds.teksBerubah],
     ['daftar Jenis huruf: tiga belas huruf, nama ditulis dengan hurufnya sendiri', ds.daftarHuruf],
@@ -1476,6 +1481,10 @@ const RUTE = [
     ['menyimpan: teks, letak, jenis huruf, dan isian yang tidak dicantumkan tersimpan', ds.tersimpan],
     ['sesudah menyimpan: pesan berhasil, bilah simpan hilang', ds.pesanTersimpan],
     ['cetak contoh: data contoh dengan desain baru, dilepas sesudah afterprint', ds.cetakContoh],
+    [
+      'Semua isian: setengah tercentang bila sebagian, klik menghapus semua centang, klik lagi mencentang semua',
+      ds.indukSebagian && ds.indukKosongkan && ds.indukCentangSemua && ds.indukDibatalkan,
+    ],
     ['lembar cetak admin memakai desain tersimpan', ds.cetakAdminPakaiDesain],
     ['siapkanDesainCetak memberi desain yang berlaku', ds.siapCetakLokal],
   ]

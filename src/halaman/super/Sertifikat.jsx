@@ -1,14 +1,14 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { Card, CardHeader, CatatanKaki, JudulHalaman, Select } from '../../components/Ui'
-import { IconAlert, IconCertificate, IconCheck, IconPrint, IconUndo, IconUpload } from '../../components/Icons'
+import { IconAlert, IconCertificate, IconCheck, IconEye, IconPrint, IconUndo, IconUpload, IconX } from '../../components/Icons'
 import LembarSertifikat, { LembarCetak, tungguHurufCetak } from '../mahasiswa/bagian/LembarSertifikat'
 import { kelasHurufSertifikat } from '../mahasiswa/bagian/hurufSertifikat'
 import { desainSertifikatBerlaku, siapkanGambarDesain, simpanDesainSertifikat, useStore } from '../../lib/store'
 import { getAspekList } from '../../lib/curriculum'
+import { STUDENTS } from '../../lib/data'
 import {
   BATAS,
-  DESAIN_BAWAAN,
   ELEMEN,
   GAMBAR_SASARAN,
   HURUF,
@@ -37,13 +37,6 @@ const JENIS_DITERIMA = ['image/png', 'image/jpeg', 'image/webp']
 const BERKAS_MAKS = 25 * 1024 * 1024
 const RASIO_A4 = 297 / 210
 const PX_PER_MM = 96 / 25.4
-
-// Data contoh untuk pratinjau dan Cetak contoh, bukan mahasiswa sungguhan: cetak contoh tidak boleh menjadi jalan pintas
-// mencetak sertifikat tanpa akses cetak. Nama panjang untuk memeriksa ruang nama di desain.
-const CONTOH = {
-  pendek: 'Nama Mahasiswa',
-  panjang: 'Nama Lengkap Mahasiswa yang Cukup Panjang Sekali',
-}
 
 const LABEL_RATA = { kiri: 'Kiri', tengah: 'Tengah', kanan: 'Kanan' }
 /* Nama huruf di daftar Jenis huruf ditulis dengan huruf itu sendiri. Huruf sambung diperbesar karena tingginya kecil, dan
@@ -183,7 +176,6 @@ export default function Sertifikat() {
   const [gambarMuat, setGambarMuat] = useState({ versi: null, url: null })
   const [galatGambar, setGalatGambar] = useState('')
   const [pilih, setPilih] = useState('nama')
-  const [contoh, setContoh] = useState('pendek')
   const [sibuk, setSibuk] = useState(false)
   const [galat, setGalat] = useState('')
   const [pesan, setPesan] = useState('')
@@ -295,8 +287,10 @@ export default function Sertifikat() {
     window.print()
   }
 
+  // Data contoh untuk pratinjau dan Cetak contoh, bukan mahasiswa sungguhan: cetak contoh tidak boleh menjadi jalan pintas
+  // mencetak sertifikat tanpa akses cetak. Ukuran nama menyesuaikan panjangnya sendiri (pasIsian), jadi satu nama cukup.
   const sampel = {
-    name: t(CONTOH[contoh]),
+    name: t('Nama Mahasiswa'),
     nim: '00000012345',
     program: 'Sistem Informasi',
     faculty: 'Teknik & Informatika',
@@ -352,8 +346,6 @@ export default function Sertifikat() {
           gambar={urlDraf}
           student={sampel}
           transkrip={transkripSampel}
-          contoh={contoh}
-          onContoh={setContoh}
           pilih={pilih}
           onPilih={setPilih}
           onGeser={(id, isi) => ubahTata(id, isi)}
@@ -364,7 +356,9 @@ export default function Sertifikat() {
             pilih={pilih}
             onPilih={setPilih}
             onTampil={(id, tampil) => ubahTata(id, { tampil })}
-            onSemuaBawaan={() => setDraf(structuredClone(DESAIN_BAWAAN))}
+            onSemuaTampil={(tampil) =>
+              setDraf((d) => ({ ...d, tata: Object.fromEntries(ELEMEN.map((e) => [e.id, { ...d.tata[e.id], tampil }])) }))
+            }
           />
           <PenyuntingIsian
             key={pilih}
@@ -555,12 +549,16 @@ function KartuDesain({ gambar, baru, tersimpan, galat, nonaktif, onBerkas, onBaw
  * Lembar cetak dalam ukuran sebenarnya, diperkecil selebar kolomnya. Isian yang tampil bisa diseret, atau dipilih lalu
  * digeser dengan tombol panah (Shift untuk langkah besar). Garis tengah muncul saat isian menempel di tengah kertas.
  */
-function Pratinjau({ desain, gambar, student, transkrip, contoh, onContoh, pilih, onPilih, onGeser }) {
+function Pratinjau({ desain, gambar, student, transkrip, pilih, onPilih, onGeser }) {
   const { t } = useBahasa()
   const bingkai = useRef(null)
   const seret = useRef(null)
   const [skala, setSkala] = useState(0)
   const [diTengah, setDiTengah] = useState(false)
+  // Jendela pratinjau besar; namanya diingat selama halaman terbuka, jadi membuka lagi memakai nama terakhir.
+  const [besar, setBesar] = useState(false)
+  const [namaBesar, setNamaBesar] = useState('')
+  const tombolMata = useRef(null)
   const idPetunjuk = useId()
   const orientasi = desain.gambar ? orientasiGambar(desain.gambar) : 'lanskap'
   const kertas = KERTAS[orientasi]
@@ -639,25 +637,34 @@ function Pratinjau({ desain, gambar, student, transkrip, contoh, onContoh, pilih
 
   return (
     <Card className="overflow-hidden xl:sticky xl:top-[84px]">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3 sm:px-6">
-        <h2 className="text-[15px] font-bold text-ink">{t('Pratinjau')}</h2>
-        <div role="group" aria-label={t('Data contoh')} className="flex rounded-xl border border-line p-0.5">
-          {Object.keys(CONTOH).map((k) => (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={contoh === k}
-              onClick={() => onContoh(k)}
-              className={
-                'min-h-[36px] rounded-[10px] px-3 text-[12.5px] font-bold transition ' +
-                (contoh === k ? 'bg-brand-soft text-brand-ink' : 'text-ink-2 hover:bg-surface-2')
-              }
-            >
-              {t(k === 'pendek' ? 'Nama pendek' : 'Nama panjang')}
-            </button>
-          ))}
-        </div>
-      </div>
+      <CardHeader
+        title={t('Pratinjau')}
+        action={
+          <button
+            ref={tombolMata}
+            type="button"
+            onClick={() => setBesar(true)}
+            aria-label={t('Lihat pratinjau dengan nama mahasiswa')}
+            title={t('Lihat pratinjau dengan nama mahasiswa')}
+            aria-haspopup="dialog"
+            className="-my-2 grid h-9 w-9 place-items-center rounded-lg text-ink-2 transition hover:bg-surface-2 hover:text-brand-ink"
+          >
+            <IconEye size={20} />
+          </button>
+        }
+      />
+      {besar ? (
+        <JendelaPratinjau
+          desain={desain}
+          gambar={gambar}
+          student={student}
+          transkrip={transkrip}
+          nama={namaBesar}
+          onNama={setNamaBesar}
+          pemicu={tombolMata}
+          onTutup={() => setBesar(false)}
+        />
+      ) : null}
       <div className="p-4 sm:p-5">
         <div
           ref={bingkai}
@@ -677,24 +684,215 @@ function Pratinjau({ desain, gambar, student, transkrip, contoh, onContoh, pilih
           ) : null}
           {diTengah ? <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-[var(--accent)]" /> : null}
         </div>
-        <p id={idPetunjuk} className="mt-3 text-[12.5px] leading-relaxed text-ink-2">
-          {t('Seret isian di pratinjau untuk memindahkannya, atau pilih lalu geser dengan tombol panah (Shift untuk langkah besar).')}
-        </p>
       </div>
     </Card>
   )
 }
 
+/**
+ * Pratinjau besar di jendela di atas halaman, dengan nama yang diketik atau dipilih dari daftar mahasiswa. Hanya namanya
+ * yang berubah; NIM, prodi, dan nilai tetap data contoh, dan jendela ini tidak ikut tercetak, jadi bukan jalan pintas
+ * mencetak sertifikat seseorang. Lembarnya diperkecil supaya utuh di layar, lebar maupun tingginya.
+ */
+function JendelaPratinjau({ desain, gambar, student, transkrip, nama, onNama, pemicu, onTutup }) {
+  const { t } = useBahasa()
+  const dialog = useRef(null)
+  const kepala = useRef(null)
+  const area = useRef(null)
+  const kaki = useRef(null)
+  const masukan = useRef(null)
+  const tutup = useRef(onTutup)
+  tutup.current = onTutup
+  const [ukuran, setUkuran] = useState({ skala: 0, lebarKartu: null })
+  const idJudul = useId()
+  const idDaftar = useId()
+  const kertas = KERTAS[desain.gambar ? orientasiGambar(desain.gambar) : 'lanskap']
+  const lebarPx = kertas.lebar * PX_PER_MM
+  const tinggiPx = kertas.tinggi * PX_PER_MM
+  const daftarNama = useMemo(
+    () => [...new Set(STUDENTS.map((s) => s.name?.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')),
+    [],
+  )
+
+  // Fokus ke kotak nama saat dibuka dan kembali ke tombol mata saat ditutup (tombolnya sendiri, karena Safari tidak
+  // memfokuskan tombol yang diklik); Esc menutup, Tab berputar di dalam jendela.
+  useEffect(() => {
+    const asalFokus = pemicu?.current ?? document.activeElement
+    const asalGulir = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    masukan.current?.focus()
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        tutup.current()
+        return
+      }
+      if (e.key !== 'Tab' || !dialog.current) return
+      const bisa = [...dialog.current.querySelectorAll('input, button:not([tabindex="-1"])')]
+      const pertama = bisa[0]
+      const terakhir = bisa[bisa.length - 1]
+      if (e.shiftKey && document.activeElement === pertama) {
+        e.preventDefault()
+        terakhir.focus()
+      } else if (!e.shiftKey && document.activeElement === terakhir) {
+        e.preventDefault()
+        pertama.focus()
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = asalGulir
+      document.removeEventListener('keydown', onKey)
+      asalFokus?.focus?.()
+    }
+  }, [])
+
+  // Skala dari tinggi layar yang tersisa sesudah kepala dan kaki jendela, lalu dari lebarnya; kartunya selebar lembar,
+  // supaya tidak ada ruang kosong di kiri dan kanan saat tinggi layar yang membatasi. Tanpa tata letak (DOM uji), separuh.
+  useLayoutEffect(() => {
+    const ukur = () => {
+      const d = dialog.current
+      const a = area.current
+      if (!d || !a || !d.clientWidth) {
+        setUkuran({ skala: 0.5, lebarKartu: null })
+        return
+      }
+      const n = (v) => parseFloat(v) || 0
+      const gd = getComputedStyle(d)
+      const ga = getComputedStyle(a)
+      const padX = n(ga.paddingLeft) + n(ga.paddingRight)
+      const tinggi =
+        d.clientHeight -
+        n(gd.paddingTop) -
+        n(gd.paddingBottom) -
+        kepala.current.offsetHeight -
+        kaki.current.offsetHeight -
+        n(ga.paddingTop) -
+        n(ga.paddingBottom)
+      const lebarLayar = Math.min(1120, d.clientWidth - n(gd.paddingLeft) - n(gd.paddingRight))
+      const lebarKartu = Math.floor(Math.min(lebarLayar, (tinggi / tinggiPx) * lebarPx + padX))
+      setUkuran({ skala: Math.max(0.1, (lebarKartu - padX) / lebarPx), lebarKartu })
+    }
+    ukur()
+    window.addEventListener('resize', ukur)
+    const amati = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(ukur)
+    amati?.observe(kepala.current)
+    amati?.observe(kaki.current)
+    return () => {
+      window.removeEventListener('resize', ukur)
+      amati?.disconnect()
+    }
+  }, [lebarPx, tinggiPx])
+
+  const { skala, lebarKartu } = ukuran
+  return createPortal(
+    <div
+      ref={dialog}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={idJudul}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 print:hidden"
+    >
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden="true"
+        onClick={() => tutup.current()}
+        className="absolute inset-0 h-full w-full cursor-default bg-black/60 animate-pudar"
+      />
+      <div
+        className="relative flex max-w-full flex-col overflow-hidden rounded-2xl bg-surface shadow-pop animate-rise"
+        style={{ width: lebarKartu ?? 'min(1120px, 100%)' }}
+      >
+        <div ref={kepala} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-3 sm:px-5">
+          <h2 id={idJudul} className="mr-auto text-[15px] font-bold text-ink">
+            {t('Pratinjau sertifikat')}
+          </h2>
+          <label className="order-last flex w-full min-w-0 items-center gap-2.5 sm:order-none sm:w-[340px]">
+            <span className="shrink-0 text-[13px] font-semibold text-ink-2">{t('Nama mahasiswa')}</span>
+            <input
+              ref={masukan}
+              list={idDaftar}
+              className="field min-w-0 !py-2"
+              value={nama}
+              maxLength={120}
+              autoComplete="off"
+              placeholder={t('Ketik atau pilih nama')}
+              onChange={(e) => onNama(e.target.value)}
+            />
+            <datalist id={idDaftar}>
+              {daftarNama.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
+          </label>
+          <button
+            type="button"
+            onClick={() => tutup.current()}
+            aria-label={t('Tutup pratinjau')}
+            className="grid h-9 w-9 place-items-center rounded-lg text-ink-2 transition hover:bg-surface-2 hover:text-ink"
+          >
+            <IconX size={20} />
+          </button>
+        </div>
+        <div ref={area} className="p-3 sm:p-5">
+          <div
+            className="relative mx-auto overflow-hidden rounded-md bg-white shadow-[0_0_0_1px_var(--border)]"
+            style={{ width: lebarPx * skala, height: tinggiPx * skala }}
+          >
+            {skala ? (
+              <div style={{ width: kertas.lebar + 'mm', height: kertas.tinggi + 'mm', transform: 'scale(' + skala + ')', transformOrigin: '0 0' }}>
+                <LembarSertifikat
+                  student={{ ...student, name: nama.trim() || student.name }}
+                  transkrip={transkrip}
+                  desain={desain}
+                  gambar={gambar}
+                  pratinjau
+                />
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <p ref={kaki} className="border-t border-line px-4 py-2.5 text-[12.5px] leading-snug text-ink-2 sm:px-5">
+          {t('Hanya nama yang berubah. NIM, program studi, dan nilai tetap data contoh.')}
+        </p>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
 /* --------------------------------- isian --------------------------------- */
 
-function DaftarIsian({ tata, pilih, onPilih, onTampil, onSemuaBawaan }) {
+function DaftarIsian({ tata, pilih, onPilih, onTampil, onSemuaTampil }) {
   const { t } = useBahasa()
+  const jumlahTampil = ELEMEN.filter((e) => tata[e.id].tampil).length
+  const sebagian = jumlahTampil > 0 && jumlahTampil < ELEMEN.length
   return (
     <Card className="overflow-hidden">
       <CardHeader
         title={t('Isian sertifikat')}
         subtitle={t('Centang yang dicantumkan. Pilih satu isian untuk mengubah teks, letak, dan gayanya.')}
       />
+      {/* Kotak centang induk: tercentang bila semua isian dicantumkan, setengah bila sebagian. Selama masih ada yang
+          tercentang, mengekliknya menghapus semua centang; bila tidak ada, mencentang semua. */}
+      <label className="flex min-h-[44px] cursor-pointer items-center gap-1 border-b border-line bg-surface-2 pl-3 pr-4">
+        <span className="grid h-11 w-11 shrink-0 place-items-center">
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-[var(--brand-ink)]"
+            ref={(n) => {
+              if (n) n.indeterminate = sebagian
+            }}
+            checked={jumlahTampil === ELEMEN.length}
+            onChange={() => onSemuaTampil(jumlahTampil === 0)}
+          />
+        </span>
+        <span className="min-w-0 flex-1 px-2 text-[13.5px] font-bold text-ink">{t('Semua isian')}</span>
+        <span className="shrink-0 text-[12px] font-semibold text-ink-3">
+          {t('{n} dari {total} dicantumkan', { n: jumlahTampil, total: ELEMEN.length })}
+        </span>
+      </label>
       <ul className="divide-y divide-line">
         {ELEMEN.map((e) => (
           <li key={e.id} className={'flex items-center gap-1 pl-3 pr-2 ' + (pilih === e.id ? 'bg-brand-soft' : '')}>
@@ -722,12 +920,6 @@ function DaftarIsian({ tata, pilih, onPilih, onTampil, onSemuaBawaan }) {
           </li>
         ))}
       </ul>
-      <div className="border-t border-line px-5 py-3 sm:px-6">
-        <button type="button" className="btn-ghost !px-3 !py-2 text-[13px]" onClick={onSemuaBawaan}>
-          <IconUndo size={15} />
-          {t('Kembalikan semua isian ke bawaan')}
-        </button>
-      </div>
     </Card>
   )
 }
@@ -924,7 +1116,13 @@ function PenyuntingIsian({ id, draf, onTata, onTeks, onBawaan }) {
         ) : null}
 
         {['nama', 'identitas', 'nomor'].includes(id) ? (
-          <p className="text-[12.5px] leading-relaxed text-ink-2">{t('Isinya diambil dari data mahasiswa yang dicetak.')}</p>
+          <p className="text-[12.5px] leading-relaxed text-ink-2">
+            {t('Isinya diambil dari data mahasiswa yang dicetak.')}
+            {id === 'nama'
+              ? ' ' +
+                t('Ukurannya menyesuaikan panjang nama: nama pendek memakai ukuran huruf di bawah, nama yang lebih lebar dari kotaknya diperkecil supaya tetap satu baris.')
+              : ''}
+          </p>
         ) : null}
 
         <div className="grid grid-cols-2 gap-3">

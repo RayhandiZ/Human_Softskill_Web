@@ -212,7 +212,7 @@ const DARI_DATA = [
      src/server/lupaSandi.js), dan pesan setGalat di AturSandi.jsx yang dibaca lewat t(galat). */
   'Atur ulang kata sandi', 'Tautan ini sudah tidak berlaku. Minta tautan baru.', 'Kedua kata sandi tidak sama.',
   /* Menu Sertifikat Super Admin (2 Des 2026): nama isian (ELEMEN di src/lib/desainSertifikat.js), pilihan rata, warna,
-     gaya, isian kalimat, dan nama contoh (larik di super/Sertifikat.jsx, lewat t(variabel)); pesan periksaDesain,
+     gaya, dan isian kalimat (larik di super/Sertifikat.jsx, lewat t(variabel)); pesan periksaDesain,
      pengolah gambar (GalatGambar), dan pemuat gambar di store.js (lewat t(e.message)); lalu label log, rincian lognya
      (LABEL_LOG, LABEL_RINCIAN), dan baris matriks wewenangnya. */
   'Judul', 'Subjudul', 'Kalimat pengantar', 'Nama mahasiswa', 'NIM, program studi, dan fakultas', 'Kalimat capaian',
@@ -220,7 +220,6 @@ const DARI_DATA = [
   'Kiri', 'Tengah', 'Kanan', 'Hitam', 'Abu tua', 'Biru UMN', 'Putih',
   'Tebal', 'Miring', 'Huruf kapital',
   'nama', 'NIM', 'program studi', 'fakultas', 'jumlah aspek', 'semester terakhir', 'nilai akhir', 'huruf mutu', 'predikat',
-  'Nama Mahasiswa', 'Nama Lengkap Mahasiswa yang Cukup Panjang Sekali',
   'Teks judul masih kosong. Isi teksnya, atau sembunyikan judul dari sertifikat.',
   'Teks subjudul masih kosong. Isi teksnya, atau sembunyikan subjudul dari sertifikat.',
   'Kalimat pengantar masih kosong. Isi teksnya, atau sembunyikan isian itu dari sertifikat.',

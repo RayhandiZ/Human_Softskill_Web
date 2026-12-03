@@ -1050,13 +1050,15 @@ export const EN = {
   'Gambar ini tetap lebih dari 3 MB setelah diperkecil. Simpan ulang dengan ukuran berkas lebih kecil, lalu unggah lagi.':
     'This image is still larger than 3 MB after shrinking. Save it again with a smaller file size, then upload it again.',
   Pratinjau: 'Preview',
-  'Data contoh': 'Sample data',
-  'Nama pendek': 'Short name',
-  'Nama panjang': 'Long name',
   'Nama Mahasiswa': 'Student Name',
-  'Nama Lengkap Mahasiswa yang Cukup Panjang Sekali': 'A Rather Long Full Name of a Student for Testing',
-  'Seret isian di pratinjau untuk memindahkannya, atau pilih lalu geser dengan tombol panah (Shift untuk langkah besar).':
-    'Drag a field in the preview to move it, or select it and use the arrow keys (Shift for larger steps).',
+  'Lihat pratinjau dengan nama mahasiswa': 'Preview with a student name',
+  'Pratinjau sertifikat': 'Certificate preview',
+  'Ketik atau pilih nama': 'Type or choose a name',
+  'Tutup pratinjau': 'Close preview',
+  'Hanya nama yang berubah. NIM, program studi, dan nilai tetap data contoh.':
+    'Only the name changes. The student ID, study programme, and grade stay as sample data.',
+  'Ukurannya menyesuaikan panjang nama: nama pendek memakai ukuran huruf di bawah, nama yang lebih lebar dari kotaknya diperkecil supaya tetap satu baris.':
+    'Its size follows the length of the name: a short name uses the font size below, and a name wider than its box is made smaller so it stays on one line.',
   'Pratinjau memakai data contoh, bukan mahasiswa sungguhan. Cetak contoh juga memakai data contoh dan desain yang sedang diubah, jadi letaknya bisa dicoba di kertas sebelum disimpan.':
     'The preview uses sample data, not a real student. Print a sample also uses sample data and the design being edited, so you can test the layout on paper before saving.',
   'Isian sertifikat': 'Certificate fields',
@@ -1065,7 +1067,8 @@ export const EN = {
   'Cantumkan {isian} di sertifikat': 'Include {isian} on the certificate',
   'Cantumkan di sertifikat': 'Include on the certificate',
   'Tidak dicantumkan': 'Not included',
-  'Kembalikan semua isian ke bawaan': 'Reset all fields to default',
+  'Semua isian': 'All fields',
+  '{n} dari {total} dicantumkan': '{n} of {total} included',
   'Kembalikan isian ini ke bawaan': 'Reset this field to default',
   Subjudul: 'Subtitle',
   'Kalimat pengantar': 'Lead-in line',

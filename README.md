@@ -328,6 +328,14 @@ Super Admin mengunggah dan mengubah desain lembar sertifikat di menu **Sertifika
   di gambar), digeser di pratinjau dengan tetikus atau tombol panah, dan diatur ukuran huruf (pt), lebar kotak, rata,
   tebal, miring, huruf kapital, jenis huruf, dan warnanya. Letaknya dalam persen kertas, jadi pratinjau dan hasil cetak
   sama.
+- **Ukuran nama** menyesuaikan panjangnya (`pasIsian` di `src/halaman/mahasiswa/bagian/LembarSertifikat.jsx`). Ukuran
+  huruf yang diatur menjadi ukuran terbesar. Nama yang lebih lebar dari kotaknya diperkecil sampai muat satu baris, paling
+  kecil separuh ukuran itu, lalu dipecah dua baris bila masih tidak muat. Lebarnya diukur dari tata letak sebenarnya
+  sesudah huruf webnya termuat, di pratinjau dan sebelum dialog cetak dibuka, jadi pratinjau cukup memakai satu nama
+  contoh.
+- **Pratinjau besar:** tombol mata di kartu Pratinjau membuka lembarnya di jendela seukuran layar, dengan nama yang
+  diketik atau dipilih dari daftar mahasiswa. Hanya namanya yang berubah: NIM, prodi, dan nilai tetap data contoh, dan
+  jendelanya tidak ikut tercetak.
 - **Jenis huruf** (13, `JENIS_HURUF` di `src/lib/desainSertifikat.js`):
   - **Tanpa kait:** Plus Jakarta Sans dan Montserrat.
   - **Berkait:** Georgia, Playfair Display, Cormorant Garamond, Libre Baskerville, dan Cinzel.
