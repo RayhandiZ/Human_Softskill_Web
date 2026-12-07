@@ -223,11 +223,6 @@ export default function AturanSistem() {
           </table>
         </GulirTabel>
       </Card>
-
-      <CatatanKaki>
-        {t('Menunggu konfirmasi: angka usulan tim yang belum dikonfirmasi unit pengelola, jadi masih bisa berubah.')}{' '}
-        {t('Angka contoh: isian awal yang belum dipakai menghitung, sampai unit pengelola menetapkan angka resmi.')}
-      </CatatanKaki>
     </div>
   )
 }
