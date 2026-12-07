@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs'
 import { db } from './db.js'
 import { GalatApi } from './api.js'
 import { catatLog } from './log.js'
-import { bolehCetakKonsol, kirimEmail, smtpSiap } from './email.js'
+import { alamatAplikasi, amankan, bolehCetakKonsol, kirimEmail, smtpSiap } from './email.js'
 
 /* Lupa kata sandi lewat email untuk mahasiswa dan dosen (permintaan pemilik produk, 16 Nov 2026), selama VIBE belum memakai
    SSO kampus. Alurnya:
@@ -25,14 +25,6 @@ const SANDI_MAKS_BYTE = 72
 const TAUTAN_MATI = 'Tautan ini sudah tidak berlaku. Minta tautan baru.'
 
 export const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex')
-
-/** Alamat dasar tautan di email. Di produksi wajib APP_URL: Host dari permintaan bisa dipalsukan pengirimnya. */
-function alamatAplikasi(request) {
-  const tetap = process.env.APP_URL?.trim().replace(/\/+$/, '')
-  if (tetap) return tetap
-  if (process.env.NODE_ENV !== 'production' && request) return new URL(request.url).origin
-  return null
-}
 
 /** Permintaan tautan. Selalu selesai tanpa galat untuk email yang formatnya benar, terdaftar atau tidak. */
 export async function mintaTautan({ email, bahasa } = {}, request) {
@@ -109,9 +101,6 @@ export async function aturSandi({ token, sandi } = {}) {
   })
   return { ok: true }
 }
-
-const amankan = (s) =>
-  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
 /** Subjek, teks polos, dan HTML email tautan atur ulang, dalam bahasa yang dipilih di halaman. */
 export function isiEmail({ nama, email, tautan, inggris = false }) {

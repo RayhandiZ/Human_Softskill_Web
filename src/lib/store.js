@@ -455,7 +455,7 @@ const tungguGambar = (url) =>
     img.onerror = () => gagal(new Error('Gambar desain sertifikat tidak bisa dibaca peramban.'))
     img.src = url
   })
-
+ 
 /**
  * Alamat gambar latar desain `desain` yang sudah termuat (object URL atau data URL), atau null untuk latar bawaan.
  * Galat dari server dibawa pesannya; `status` 409 berarti desainnya baru diganti, jadi data perlu dimuat ulang.

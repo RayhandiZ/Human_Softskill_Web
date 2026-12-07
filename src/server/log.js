@@ -60,6 +60,9 @@ export const AKSI_LOG = [
   'TAMBAH_AKUN',
   // Mahasiswa mendaftar sendiri dari halaman masuk (daftarMahasiswa di daftar.js); pelakunya akun itu.
   'DAFTAR_AKUN',
+  // Pemilik email melaporkan akun yang didaftarkan dengan emailnya, lewat tautan di email selamat datang (laporAkun.js);
+  // pelakunya akun yang dilaporkan.
+  'LAPOR_AKUN',
   'UBAH_AKUN',
   'HAPUS_AKUN',
   // Mahasiswa atau dosen mengganti kata sandinya lewat tautan lupa kata sandi (aturSandi di lupaSandi.js); pelakunya akun itu.

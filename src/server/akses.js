@@ -275,7 +275,7 @@ export const PANJANG_MAKS = 191 // batas kolom String Prisma di MySQL (VARCHAR 1
 // Sasaran log berbentuk 'akun <email>' dan 'mahasiswa <NIM>', dan kolomnya VARCHAR(120) (LogAktivitas.target). Yang lebih
 // panjang dari ini membuat setiap tindakan pada akun itu gagal dicatat.
 const EMAIL_MAKS = 115
-const NIM_MAKS = 30
+export const NIM_MAKS = 30 // dipakai juga daftar.js untuk mengenali NIM yang ditulis tanpa nol di depan
 
 /** Teks isian yang wajib ada, sudah dirapikan. Dipakai juga src/server/dataMaster.js. */
 export function wajib(nilai, label) {

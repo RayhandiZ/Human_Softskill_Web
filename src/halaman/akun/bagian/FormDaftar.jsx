@@ -5,7 +5,7 @@ import { IconAlert, IconArrowLeft, IconArrowRight } from '../../../components/Ic
 import { panelPengguna, useAuth } from '../../../lib/auth'
 import { COHORTS, PROGRAMS, getAngkatan, semesterKalender } from '../../../lib/data'
 import { NIM_PANJANG, SANDI_MIN, periksaPendaftaran, rapikanEmail } from '../../../lib/daftar'
-import { useTeks } from '../../../lib/bahasa'
+import { useBahasa } from '../../../lib/bahasa'
 
 /* Formulir pendaftaran mahasiswa di kartu halaman masuk (30 Nov 2026), tanpa alamat sendiri: dibuka dari kalimat "Belum
    memiliki akun? Daftar" (Masuk.jsx). Berhasil berarti langsung masuk. Aturan isiannya di src/lib/daftar.js, sama dengan
@@ -44,7 +44,7 @@ function Pilihan({ label, ...sisa }) {
 }
 
 export default function FormDaftar({ email, onKembali }) {
-  const t = useTeks()
+  const { t, bahasa } = useBahasa()
   const router = useRouter()
   const { daftar } = useAuth()
   const [isian, setIsian] = useState({ email, nama: '', nim: '', prodi: '', angkatanId: '', sandi: '', ulang: '' })
@@ -73,7 +73,8 @@ export default function FormDaftar({ email, onKembali }) {
     if (masalah) return
     setSibuk(true)
     try {
-      router.replace(panelPengguna(await daftar(isi)))
+      // Bahasa halaman ikut dikirim: email selamat datangnya memakai bahasa yang sama (src/server/laporAkun.js).
+      router.replace(panelPengguna(await daftar({ ...isi, bahasa })))
     } catch (err) {
       setGalat(err.message)
       setSibuk(false)

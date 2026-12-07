@@ -16,6 +16,15 @@ export const rapikanEmail = (email) => String(email ?? '').trim().toLowerCase()
 export const rapikanNama = (nama) => String(nama ?? '').trim().replace(/\s+/g, ' ')
 
 /**
+ * Apakah dua nama sama, tanpa membedakan huruf besar-kecil, spasi, dan tanda baca: "UMI  SALAMAH" sama dengan "Umi Salamah",
+ * "M. Rizki" sama dengan "M Rizki". Dipakai server saat NIM yang didaftarkan sudah punya akun (src/server/daftar.js).
+ */
+export function samaNama(a, b) {
+  const kunci = (n) => rapikanNama(String(n ?? '').normalize('NFKC').toLocaleLowerCase('id').replace(/[^\p{L}\p{N}\s]/gu, ' '))
+  return kunci(a) !== '' && kunci(a) === kunci(b)
+}
+
+/**
  * Apakah ini alamat email student: tepat berakhiran @student.umn.ac.id, dan bagian depannya hanya huruf, angka, titik, garis
  * bawah, atau tanda hubung. Tanda plus ditolak, karena "nama+1@" dan "nama+2@" sampai ke kotak surat yang sama.
  */

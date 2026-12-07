@@ -211,6 +211,11 @@ const DARI_DATA = [
   /* Lupa kata sandi (16 Nov 2026): label ATUR_ULANG_SANDI (LABEL_LOG), pesan tautan mati (konstanta TAUTAN_MATI di
      src/server/lupaSandi.js), dan pesan setGalat di AturSandi.jsx yang dibaca lewat t(galat). */
   'Atur ulang kata sandi', 'Tautan ini sudah tidak berlaku. Minta tautan baru.', 'Kedua kata sandi tidak sama.',
+  /* Laporan akun dari email selamat datang (7 Des 2026): label LAPOR_AKUN (LABEL_LOG), kunci rinciannya (LABEL_RINCIAN di
+     admin/LogAktivitas.jsx, lewat labelKunci), dan pesan tautan mati (konstanta TAUTAN_MATI di src/server/laporAkun.js dan
+     akun/LaporAkun.jsx, lewat t(pesanMati)). */
+  'Akun dilaporkan pemilik email', 'Didaftarkan', 'Penerima email laporan',
+  'Tautan laporan ini sudah tidak berlaku. Bila akun ini memang bukan milik Anda, hubungi Admin.',
   /* Menu Sertifikat Super Admin (2 Des 2026): nama isian (ELEMEN di src/lib/desainSertifikat.js), pilihan rata, warna,
      gaya, dan isian kalimat (larik di super/Sertifikat.jsx, lewat t(variabel)); pesan periksaDesain,
      pengolah gambar (GalatGambar), dan pemuat gambar di store.js (lewat t(e.message)); lalu label log, rincian lognya

@@ -58,9 +58,9 @@ Butuh Node.js 22.23.4 atau lebih baru di jalur 22 (atau 24 LTS) dan MySQL, misal
    |---|---|
    | `DATABASE_URL` | koneksi MySQL, misalnya `mysql://USER:SANDI@localhost:3306/NAMA_DB` |
    | `AUTH_SECRET` | kunci acak untuk menandatangani cookie sesi |
-   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_PENGIRIM` | pengirim email lupa kata sandi. Tanpa `SMTP_HOST`, `next dev` mencetak emailnya di konsol server |
+   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_PENGIRIM` | pengirim email lupa kata sandi, email selamat datang pendaftaran, dan laporan akun. Tanpa `SMTP_HOST`, `next dev` mencetak emailnya di konsol server |
    | `APP_URL` | alamat situs untuk tautan di email, wajib di produksi |
-   | `PENDAFTARAN_MAHASISWA` | `buka` membuka pendaftaran mahasiswa di produksi. Di `next dev` selalu terbuka |
+   | `PENDAFTARAN_MAHASISWA` | `buka` membuka pendaftaran mahasiswa di produksi, dan butuh `SMTP_HOST` serta `APP_URL`. Di `next dev` selalu terbuka |
    | `COSMOSIN_API_KEY` | kunci [cosmosin.io](https://cosmosin.io) untuk Asisten VIBE. Tanpa ini asisten menjawab "belum disiapkan" |
    | `COSMOSIN_MODEL` | tidak wajib; model CosmosIn untuk Asisten VIBE, bawaannya `deepseek-v4-flash` |
 
@@ -153,6 +153,7 @@ Nama berkas halaman sama dengan label menunya di website. Menu samping dan bilah
 | Panel | Menu di website | Alamat | Berkas di `src/halaman/` |
 |---|---|---|---|
 | Semua | Masuk, Lupa kata sandi, Buat kata sandi baru | `/masuk`, `/lupa-sandi`, `/atur-sandi` | `akun/Masuk.jsx`, `akun/LupaSandi.jsx`, `akun/AturSandi.jsx` |
+| | Laporkan akun (hanya dari tautan di email selamat datang) | `/laporkan-akun` | `akun/LaporAkun.jsx` |
 | | Profil | `/<panel>/profil` | `akun/Profil.jsx` |
 | Mahasiswa, Dosen | Tentang VIBE (juga di menu akun dan logo VIBE di footer; halaman khusus tanpa bingkai panel) | `/mahasiswa/tentang`, `/dosen/tentang` | `tentang/TentangVibe.jsx` |
 | Mahasiswa | Beranda | `/mahasiswa` | `mahasiswa/Beranda.jsx` |
@@ -417,12 +418,47 @@ dibuka, dan email yang sudah diketik ikut terbawa. Email `@student.umn.ac.id` ya
 
 - Isiannya email student, nama lengkap, NIM (11 angka), program studi, angkatan, dan kata sandi (8 sampai 72 byte). Berhasil
   berarti langsung masuk (`POST /api/daftar`), tercatat `DAFTAR_AKUN`. Perannya selalu mahasiswa, tanpa kelas.
-- Angkatan yang sudah disahkan atau belum dimulai ditolak. Begitu juga email dan NIM yang sudah dipakai, serta NIM yang masih
-  disebut usulan atau permintaan yang menunggu.
+- Setiap akun yang berhasil dibuat dikabari lewat email ke alamat yang didaftarkan, dengan tautan untuk melaporkannya bila
+  pemilik email tidak pernah mendaftar. Lihat Email selamat datang dan laporan akun.
+- Angkatan yang sudah disahkan atau belum dimulai ditolak. Begitu juga NIM yang masih disebut usulan atau permintaan yang
+  menunggu.
+- **Satu mahasiswa hanya boleh memiliki satu akun.** Email yang sudah punya akun ditolak (409). NIM juga: satu NIM satu akun,
+  dibandingkan tanpa nol di depan, jadi `110843` yang diketik Admin di Data Master dan `00000110843` di pendaftaran terbaca
+  NIM yang sama. Nama hanya menentukan pesannya. Bila nama dan NIM-nya sama (huruf besar-kecil, spasi, dan tanda baca
+  diabaikan), pesannya *sudah memiliki akun* dengan saran masuk atau Lupa kata sandi. Bila NIM-nya sama tetapi namanya
+  lain, pesannya *NIM sudah dipakai akun lain*. Nama yang sama dengan NIM lain tetap boleh mendaftar, karena nama kembar ada.
+  Pesannya tidak menyebut email atau nama pemilik akun itu.
 - Email dosen dan admin yang tidak terdaftar tetap dijawab dengan pesan yang sama seperti kata sandi salah.
 - **Kepemilikan email belum dibuktikan** lewat tautan dan NIM diketik sendiri. Karena itu di produksi pendaftaran tertutup,
   kecuali `PENDAFTARAN_MAHASISWA=buka` di `.env`. Batas per alamat jaringan: 30 per menit, 300 per hari.
 - Mencabut akses memblokir pendaftaran ulang dengan email itu. Menghapus akun tidak: mahasiswanya bisa mendaftar lagi.
+
+#### Email selamat datang dan laporan akun
+
+Karena pendaftaran belum membuktikan kepemilikan email, pemilik email dikabari setiap kali akun dibuat dengan alamatnya
+(sejak 7 Des 2026). Kode: `src/server/laporAkun.js`, `src/server/email.js`, `src/halaman/akun/LaporAkun.jsx`,
+`app/api/lapor-akun/route.js`.
+
+1. **Email selamat datang**, sesudah akun tersimpan: ucapan selamat, data akunnya (email, nama, NIM, program studi, angkatan),
+   tautan masuk, dan bagian *Bukan Anda yang mendaftar?* dengan tautan `/laporkan-akun#token=...` yang berlaku 30 hari.
+   Bahasanya mengikuti bahasa halaman pendaftaran (`bahasa` dari `FormDaftar.jsx`). Email dikirim tanpa ditunggu; yang gagal
+   terkirim hanya dicatat di konsol server, dan akunnya tetap jadi. Di produksi tanpa `SMTP_HOST` atau `APP_URL`,
+   `/api/daftar` menjawab 503 dan akun tidak dibuat.
+2. **`/laporkan-akun`**: token dibaca sekali dari bagian `#` alamat, dihapus dari bilah alamat, lalu diperiksa lewat
+   `POST /api/lapor-akun`. Halaman menampilkan data akunnya. Laporan baru terkirim setelah tombol *Laporkan akun ini* ditekan,
+   karena layanan email biasa membuka tautan lebih dulu untuk memindainya.
+3. **Laporan** tercatat `LAPOR_AKUN` (Log Aktivitas, Pusat Kendali), atas nama akun yang dilaporkan, lalu dikirim lewat email
+   ke setiap Super Admin yang aktif dan setiap admin aktif yang bisa melihat angkatan akun itu, satu email per orang dalam
+   bahasa Indonesia. Akunnya tidak diubah: Super Admin yang memeriksa dan, bila perlu, mencabut aksesnya di Akses Pengguna.
+
+- Satu akun hanya dilaporkan sekali. Tautan yang dibuka atau ditekan lagi menjawab *sudah dilaporkan* beserta waktunya. Dua
+  laporan serentak tetap tercatat sekali, karena baris akunnya dikunci (`SELECT ... FOR UPDATE`).
+- Token bertanda tangan (HS256), tanpa tabel baru. Isinya id akun dan sidik email, bukan alamat emailnya. Kuncinya turunan
+  `AUTH_SECRET` khusus laporan, jadi token laporan dan cookie sesi tidak bisa saling menggantikan.
+- Tautan mati bila kedaluwarsa, diubah, email akunnya diganti, atau akunnya bukan mahasiswa. Semuanya dijawab dengan pesan
+  yang sama.
+- Bagian `#` alamat tidak pernah dikirim peramban ke server, jadi tokennya tidak tercatat di log server. Halamannya juga tanpa
+  Referer dan tidak diindeks (`app/laporkan-akun/layout.jsx`).
 
 #### Lupa kata sandi
 
@@ -1095,6 +1131,8 @@ Ada di keempat panel (`src/components/kerangka/MenuAksesibilitas.jsx`), dengan s
 - **Back-end:** `semesterDari()` di `src/server/muat.js` masih menerima nilai Semester 1 untuk angkatan yang belum mulai bila
   dikirim langsung ke API.
 - **Pendaftaran mahasiswa:** belum ada verifikasi email, persetujuan, atau pencocokan NIM dengan daftar mahasiswa kampus.
+  Email selamat datang hanya mengabari pemilik email. Akun yang memakai NIM orang lain dengan email si pendaftar sendiri belum
+  ketahuan, dan akun yang dilaporkan tidak dinonaktifkan otomatis.
 - **Lupa kata sandi:** sesi lama tidak dicabut saat sandi diganti, dan belum ada batas per alamat IP.
 - **Akses angkatan:** admin belum bisa meminta aksesnya sendiri, dan tab Aktivitas di Log belum disaring per angkatan.
 - **Hapus akun mahasiswa:** riwayat nilainya tampil tanpa NIM dan nama di Log Aktivitas, dan masih terlihat admin yang

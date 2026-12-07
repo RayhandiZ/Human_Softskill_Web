@@ -49,6 +49,7 @@ import { SAKELAR, pasangWewenang } from '../src/lib/wewenang'
 import Masuk from '../src/halaman/akun/Masuk'
 import LupaSandi from '../src/halaman/akun/LupaSandi'
 import AturSandi from '../src/halaman/akun/AturSandi'
+import LaporAkun from '../src/halaman/akun/LaporAkun'
 import TentangVibe from '../src/halaman/tentang/TentangVibe'
 import Profil from '../src/halaman/akun/Profil'
 import MahasiswaLayout from '../src/halaman/mahasiswa/MahasiswaLayout'
@@ -188,6 +189,8 @@ const RUTE = {
   // Lupa kata sandi lewat email (16 Nov 2026). Tanpa token di alamat, /atur-sandi langsung berkeadaan "tautan tidak berlaku".
   '/lupa-sandi': { pohon: () => <LupaSandi />, params: {} },
   '/atur-sandi': { pohon: () => <AturSandi />, params: {} },
+  // Laporan akun dari email selamat datang (7 Des 2026). Tanpa token di alamat, langsung "tautan tidak berlaku".
+  '/laporkan-akun': { pohon: () => <LaporAkun />, params: {} },
   '/mahasiswa': { pohon: () => mahasiswa(<BerandaMahasiswa />) },
   // Tentang VIBE: satu halaman di dalam panel mahasiswa dan panel dosen.
   '/mahasiswa/tentang': { pohon: () => mahasiswa(<TentangVibe />) },
@@ -4839,7 +4842,9 @@ export async function ujiDaftar() {
     hasil.galatServer = /NIM 00000012345 sudah terdaftar/.test(galat()) && judul() === 'Daftar akun mahasiswa' && tombol('Daftar dan masuk')?.disabled === false
     hasil.isiKiriman =
       terkirim[0] === '/api/daftar' &&
-      JSON.stringify(Object.keys(terkirim[1]).sort()) === JSON.stringify(['angkatanId', 'email', 'nama', 'nim', 'prodi', 'sandi']) &&
+      // `bahasa` (sejak 7 Des 2026): bahasa halaman, untuk bahasa email selamat datangnya.
+      JSON.stringify(Object.keys(terkirim[1]).sort()) === JSON.stringify(['angkatanId', 'bahasa', 'email', 'nama', 'nim', 'prodi', 'sandi']) &&
+      terkirim[1].bahasa === 'id' &&
       terkirim[1].nim === '00000012345' &&
       terkirim[1].prodi === 'Sistem Informasi'
     await klik(el.querySelector('input[type="checkbox"]'))

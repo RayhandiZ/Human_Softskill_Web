@@ -28,6 +28,8 @@ export const LABEL_LOG = {
   PULIHKAN_TINDAKAN_WEWENANG: 'Pulihkan kebijakan wewenang',
   TAMBAH_AKUN: 'Tambah akun',
   DAFTAR_AKUN: 'Daftar akun sendiri',
+  // Laporan "bukan saya yang mendaftar" dari email selamat datang (src/server/laporAkun.js), 7 Des 2026.
+  LAPOR_AKUN: 'Akun dilaporkan pemilik email',
   UBAH_AKUN: 'Ubah akun',
   HAPUS_AKUN: 'Hapus akun',
   // Lupa kata sandi lewat email (src/server/lupaSandi.js), 16 Nov 2026.

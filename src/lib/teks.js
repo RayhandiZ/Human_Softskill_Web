@@ -68,6 +68,14 @@ export const EN = {
   'Pendaftaran sedang ditutup. Hubungi Admin.': 'Registration is closed. Contact the admin.',
   'Terlalu banyak pendaftaran dari jaringan ini. Coba lagi sebentar lagi.': 'Too many registrations from this network. Try again shortly.',
   'NIM ini belum bisa didaftarkan sendiri. Hubungi Admin.': 'This student ID (NIM) cannot be self-registered yet. Contact the admin.',
+  'Email ini sudah memiliki akun. Satu mahasiswa hanya boleh memiliki satu akun. Silakan masuk, atau pakai Lupa kata sandi.':
+    'This email already has an account. Each student can have only one account. Please sign in, or use Forgot password.',
+  'Mahasiswa dengan nama dan NIM ini sudah memiliki akun. Satu mahasiswa hanya boleh memiliki satu akun. Silakan masuk, atau pakai Lupa kata sandi.':
+    'A student with this name and student ID (NIM) already has an account. Each student can have only one account. Please sign in, or use Forgot password.',
+  'NIM ini sudah dipakai akun lain. Periksa lagi NIM Anda, atau hubungi Admin bila NIM ini memang milik Anda.':
+    'This student ID (NIM) is already used by another account. Check your NIM again, or contact the admin if this NIM really is yours.',
+  'Email atau NIM ini sudah memiliki akun. Satu mahasiswa hanya boleh memiliki satu akun.':
+    'This email or student ID (NIM) already has an account. Each student can have only one account.',
   'Daftar akun sendiri': 'Self-registered account',
   'Ayo semangat mencari human skill kamu.': 'Come on, let’s discover your human skills.',
   'Kata sandi': 'Password',
@@ -133,6 +141,30 @@ export const EN = {
   'Kata sandi baru minimal 8 karakter.': 'The new password must be at least 8 characters.',
   'Kata sandi baru terlalu panjang (paling banyak 72 karakter).': 'The new password is too long (72 characters at most).',
   'Atur ulang kata sandi': 'Reset password',
+  /* Email selamat datang pendaftaran dan laporan akun (7 Des 2026): halaman /laporkan-akun (akun/LaporAkun.jsx), pesan
+     src/server/laporAkun.js, label LAPOR_AKUN dan rinciannya di Log Aktivitas. Isi emailnya sendiri dwibahasa di server. */
+  'Pendaftaran belum bisa dipakai karena pengiriman email belum disiapkan. Hubungi Admin.':
+    'Registration is not available yet because email sending has not been set up. Contact the admin.',
+  'Tautan laporan ini sudah tidak berlaku. Bila akun ini memang bukan milik Anda, hubungi Admin.':
+    'This report link is no longer valid. If this account really is not yours, contact the admin.',
+  'Tautan laporan berlaku 30 hari sejak akun dibuat.': 'Report links are valid for 30 days after the account is created.',
+  'Laporkan akun': 'Report account',
+  'Laporkan akun ini?': 'Report this account?',
+  'Akun VIBE berikut dibuat memakai email Anda. Laporkan bila Anda tidak pernah membuatnya. Laporan Anda diteruskan ke Admin dan Super Admin VIBE untuk diperiksa.':
+    'The VIBE account below was created with your email address. Report it if you never created it. Your report goes to the VIBE Admin and Super Admin for review.',
+  Didaftarkan: 'Registered',
+  'Laporkan akun ini': 'Report this account',
+  'Melaporkan…': 'Reporting…',
+  'Ini akun Anda sendiri? Tidak perlu melapor, tutup saja halaman ini.':
+    'Is this your own account? There is no need to report it; just close this page.',
+  'Laporan terkirim': 'Report sent',
+  'Terima kasih. Laporan untuk akun {email} sudah diteruskan ke Admin dan Super Admin VIBE. Admin akan memeriksanya dan menghubungi Anda lewat email ini bila perlu.':
+    'Thank you. The report for the account {email} has been passed to the VIBE Admin and Super Admin. The admin will look into it and contact you at this email address if needed.',
+  'Akun ini sudah dilaporkan': 'This account has already been reported',
+  'Laporan untuk akun {email} sudah diterima pada {waktu} WIB dan diteruskan ke Admin VIBE. Anda tidak perlu melapor lagi.':
+    'The report for the account {email} was received on {waktu} WIB and passed to the VIBE admin. You do not need to report it again.',
+  'Akun dilaporkan pemilik email': 'Account reported by the email owner',
+  'Penerima email laporan': 'Report email recipients',
   /* Pesan galat masuk, dari src/lib/auth.jsx dan src/server/masuk.js. */
   'Email dan kata sandi wajib diisi.': 'Email and password are required.',
   'Email atau kata sandi salah.': 'Incorrect email or password.',

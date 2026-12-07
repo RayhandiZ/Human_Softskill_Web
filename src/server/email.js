@@ -1,5 +1,6 @@
-/* Pengirim email lewat SMTP (nodemailer). Dipakai tautan lupa kata sandi (src/server/lupaSandi.js). Pengaturannya di .env,
-   tidak pernah di kode, karena repo ini publik:
+/* Pengirim email lewat SMTP (nodemailer). Dipakai tautan lupa kata sandi (src/server/lupaSandi.js), serta email selamat
+   datang pendaftaran dan laporan akun (src/server/laporAkun.js). Pengaturannya di .env, tidak pernah di kode, karena repo ini
+   publik:
      SMTP_HOST, SMTP_PORT (bawaan 587; 465 memakai TLS langsung), SMTP_USER, SMTP_PASS, EMAIL_PENGIRIM (misalnya
      "VIBE UMN <no-reply@umn.ac.id>"; bawaan SMTP_USER).
    Selama SMTP_HOST kosong di `next dev`, email tidak dikirim tetapi dicetak di konsol server, jadi alurnya tetap bisa
@@ -7,9 +8,24 @@
 
 let pengangkut = null
 
+/* NODE_ENV dibaca lewat `env` (bawaannya process.env), seperti pendaftaranBuka di daftar.js: bundel uji (scripts/bundle.cjs)
+   mengganti tulisan process.env.NODE_ENV dengan "development", jadi tanpa ini mode produksi tidak bisa diuji test:db. */
+
 /** Apakah email benar-benar bisa dikirim (SMTP diatur), atau cukup dicetak di konsol (`next dev` tanpa SMTP). */
-export const smtpSiap = () => Boolean(process.env.SMTP_HOST)
-export const bolehCetakKonsol = () => !smtpSiap() && process.env.NODE_ENV !== 'production'
+export const smtpSiap = (env = process.env) => Boolean(env.SMTP_HOST)
+export const bolehCetakKonsol = (env = process.env) => !smtpSiap(env) && env.NODE_ENV !== 'production'
+
+/** Alamat dasar tautan di email. Di produksi wajib APP_URL: Host dari permintaan bisa dipalsukan pengirimnya. */
+export function alamatAplikasi(request, env = process.env) {
+  const tetap = env.APP_URL?.trim().replace(/\/+$/, '')
+  if (tetap) return tetap
+  if (env.NODE_ENV !== 'production' && request) return new URL(request.url).origin
+  return null
+}
+
+/** Teks yang aman disisipkan ke HTML email. */
+export const amankan = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
 async function angkut() {
   if (!pengangkut) {

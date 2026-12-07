@@ -42,7 +42,12 @@
    WEWENANG.* dikembalikan persis seperti sebelum uji, dan catatan log UBAH_WEWENANG yang dibuatnya dihapus.
    Bagian matriks wewenang mengosongkan tabel KeteranganWewenang dan TindakanWewenang, lalu memberi keterangan dan
    menambah, mengubah, mengarsipkan, dan memulihkan kebijakan tertulis lewat /api/wewenang/matriks; kedua tabel
-   dikembalikan persis seperti sebelum bagian itu dan catatan log-nya dihapus. */
+   dikembalikan persis seperti sebelum bagian itu dan catatan log-nya dihapus.
+   Bagian pendaftaran dan laporan akun membuat akun uji.daftar.* lewat /api/daftar dan melaporkan sebagian lewat
+   /api/lapor-akun; akun dan log-nya (DAFTAR_AKUN, LAPOR_AKUN) dihapus di akhir. Email yang "dikirim" hanya dicetak ke
+   konsol dan ditangkap uji. Satu pendaftaran berjalan dalam mode produksi dengan SMTP_HOST 127.0.0.1:9, yang memang tidak
+   ada, supaya kegagalan kirimnya teruji; tidak ada email yang benar-benar terkirim. Angkatan mahasiswa uji dinonaktifkan
+   sebentar untuk admin uji, lalu baris AdminAngkatan-nya dikembalikan persis seperti semula. */
 
 import 'dotenv/config'
 import bcrypt from 'bcryptjs'
@@ -82,6 +87,7 @@ import * as izinAkses from '../app/api/akses/izin/route.js'
 import * as kelasAkses from '../app/api/akses/kelas/route.js'
 import * as dataAkses from '../app/api/akses/data/route.js'
 import * as daftarSendiri from '../app/api/daftar/route.js'
+import * as laporAkunRoute from '../app/api/lapor-akun/route.js'
 import * as angkatanAkses from '../app/api/akses/angkatan/route.js'
 import * as masterAngkatan from '../app/api/master/angkatan/route.js'
 import * as masterProdi from '../app/api/master/prodi/route.js'
@@ -119,6 +125,7 @@ import { ambilKurikulum, ambilPeriode } from '../src/server/kurikulum.js'
 import { ambilMaster } from '../src/server/master.js'
 import { tangani } from '../src/server/api.js'
 import { cookieSesi } from '../src/server/sesi.js'
+import { HARI_BERLAKU, TAUTAN_MATI, buatTokenLapor } from '../src/server/laporAkun.js'
 
 const PINTU = {
   '/api/masuk': masuk,
@@ -156,6 +163,7 @@ const PINTU = {
   '/api/akses/kelas': kelasAkses,
   '/api/akses/data': dataAkses,
   '/api/daftar': daftarSendiri,
+  '/api/lapor-akun': laporAkunRoute,
   '/api/akses/angkatan': angkatanAkses,
   '/api/master/angkatan': masterAngkatan,
   '/api/master/prodi': masterProdi,
@@ -394,6 +402,31 @@ async function pulihkanPeriode() {
 
 /* Bagian "pendaftaran mahasiswa": akun uji.daftar.* dan log-nya, satu angkatan sementara, permintaan, dan usulan buatannya. */
 const DAFTAR_UJI = { angkatan: 'UJID' + SUF, idPermintaan: [], idUsulan: [] }
+/* Email yang "dikirim" selama bagian pendaftaran dan laporan akun. Tanpa SMTP_HOST, next dev mencetaknya di konsol server
+   (src/server/email.js); uji menangkapnya supaya isinya bisa diperiksa, termasuk tautan laporannya. Galat pengiriman email
+   (berawalan "Pendaftaran:" atau "Laporan akun:") juga ditangkap. Konsol dipulihkan di akhir bagian itu dan di akhir uji. */
+const kotakSurat = []
+const galatKonsol = []
+const konsolAsli = { info: console.info, error: console.error }
+function tangkapEmail() {
+  console.info = (...a) => {
+    const m = a.map(String).join(' ').match(/\[email belum dikirim[^\]]*\]\nKepada: (.*)\nSubjek: (.*)\n\n([\s\S]*)$/)
+    if (m) kotakSurat.push({ ke: m[1], subjek: m[2], teks: m[3].trim() })
+    else konsolAsli.info(...a)
+  }
+  console.error = (...a) => {
+    const s = a.map((x) => (x instanceof Error ? x.message : String(x))).join(' ')
+    if (/^(Pendaftaran|Laporan akun):/.test(s)) galatKonsol.push(s)
+    else konsolAsli.error(...a)
+  }
+}
+const lepasEmail = () => Object.assign(console, konsolAsli)
+/** Menunggu sampai `cari()` bernilai (paling lama `ms`), untuk hal yang terjadi tanpa ditunggu server, seperti kirim email. */
+async function tungguSampai(cari, ms = 15000) {
+  const akhir = Date.now() + ms
+  while (!cari() && Date.now() < akhir) await new Promise((r) => setTimeout(r, 100))
+  return cari()
+}
 async function bersihkanPendaftaran() {
   await db.permintaanAdmin.deleteMany({ where: { id: { in: DAFTAR_UJI.idPermintaan } } })
   await db.usulan.deleteMany({ where: { id: { in: DAFTAR_UJI.idUsulan } } })
@@ -3772,7 +3805,12 @@ try {
     metode: 'POST',
     isi: { email: surat('a'), nama: 'Uji Data A', nim: nimData(3), prodi: prodi.nama, angkatanId: angkatan.id, sandi: 'umn12345' },
   })
-  cek('mendaftar lagi dengan email lama dan NIM yang sama ditolak', daftarLagi.status === 409 && /NIM .+ sudah terdaftar/.test(daftarLagi.isi.galat ?? ''), JSON.stringify(daftarLagi.isi))
+  // Satu NIM satu akun (7 Des 2026). Namanya sudah diganti jadi "Uji Data A Tiga", jadi pesannya "NIM sudah dipakai akun lain".
+  cek(
+    'mendaftar lagi dengan email lama dan NIM yang sama ditolak',
+    daftarLagi.status === 409 && (daftarLagi.isi.galat ?? '').startsWith('NIM ini sudah dipakai akun lain.'),
+    JSON.stringify(daftarLagi.isi),
+  )
   const masukBaru = await masukData(surat('a.baru'))
   cek('masuk dengan email baru dan sandi yang sama', masukBaru.status === 200 && masukBaru.akun?.mahasiswa?.nim === nimData(3))
   const reset = await db.resetSandi.findFirst({ where: { penggunaId: mA.id } })
@@ -3854,6 +3892,7 @@ try {
 
   /* --------------------------- pendaftaran mahasiswa --------------------------- */
   garis('28. PENDAFTARAN MAHASISWA')
+  tangkapEmail()
   {
     const surat = (nama) => 'uji.daftar.' + nama + '.' + SUF + '@student.umn.ac.id'
     const nim = (n) => '9966' + SUF + n // 11 angka
@@ -3939,6 +3978,7 @@ try {
       cek('NIM yang masih disebut ' + (n === 5 ? 'permintaan' : 'usulan') + ' lain ditolak 409 tanpa rincian', r.status === 409 && !/P-\d|usulan/.test(r.isi.galat), JSON.stringify(r.isi))
     }
     cek('semua penolakan tidak membuat akun, mahasiswa, atau log', (await jumlah()) === awal, awal + ' → ' + (await jumlah()))
+    cek('semua penolakan tidak mengirim email apa pun', kotakSurat.length === 0, kotakSurat.map((s) => s.ke).join(', '))
 
     // Berhasil: langsung masuk, hanya sebagai mahasiswa, isian titipan diabaikan.
     const a = await daftar({
@@ -3964,6 +4004,26 @@ try {
     )
     cek('kata sandi hanya tersimpan sebagai hash', barisA.passwordHash.startsWith('$2') && !barisA.passwordHash.includes(SANDI))
     cek('jawabannya tidak memuat kata sandi atau hash', !JSON.stringify(a.isi).includes(SANDI) && !JSON.stringify(a.isi).includes('$2'))
+    // Email selamat datang (7 Des 2026), ke email yang didaftarkan, dalam bahasa Indonesia bila halaman tidak memilih bahasa.
+    const suratA = kotakSurat.filter((s) => s.ke === surat('a'))
+    const teksA = suratA[0]?.teks ?? ''
+    cek('email selamat datang terkirim sekali, ke email yang didaftarkan', suratA.length === 1 && kotakSurat.length === 1, kotakSurat.map((s) => s.ke).join(', '))
+    cek(
+      'isinya ucapan selamat beserta nama, NIM, prodi, angkatan, dan tautan masuk',
+      suratA[0]?.subjek === 'Selamat, akun VIBE Anda berhasil dibuat' &&
+        teksA.startsWith('Halo Uji Daftar A,') &&
+        teksA.includes('berhasil dibuat') &&
+        [surat('a'), nim(1), prodi.nama, angkatan.label, 'http://localhost/masuk'].every((x) => teksA.includes(x)),
+      teksA.slice(0, 300),
+    )
+    cek(
+      'ada bagian "Bukan Anda yang mendaftar?" dengan tautan laporan bertoken di bagian # yang berlaku 30 hari',
+      teksA.includes('BUKAN ANDA YANG MENDAFTAR?') &&
+        /\nhttp:\/\/localhost\/laporkan-akun#token=[\w-]+\.[\w-]+\.[\w-]+\n/.test(teksA) &&
+        teksA.includes('berlaku ' + HARI_BERLAKU + ' hari'),
+      teksA.slice(-400),
+    )
+    cek('email selamat datang tidak memuat kata sandi atau hash', !teksA.includes(SANDI) && !teksA.includes('$2'))
     const logA = await db.logAktivitas.findFirst({ where: { aksi: 'DAFTAR_AKUN', target: 'akun ' + surat('a') } })
     cek(
       'tercatat DAFTAR_AKUN atas nama akun itu sendiri, tanpa kata sandi',
@@ -3979,10 +4039,67 @@ try {
     cek('tampil di Akses Pengguna Super Admin', diDaftar?.peran === 'mahasiswa' && diDaftar.aktif === true && diDaftar.kelas === null)
     cek('Super Admin bisa memperbaiki datanya lewat Ubah data', (await ubahData(sa, { id: barisA.id, nama: 'Uji Daftar A Baru' })).status === 200)
     cek('admin bisa membaca DAFTAR_AKUN di Log Aktivitas', (await admin('/api/log', { metode: 'POST', isi: { jenis: 'aktivitas', aksi: 'DAFTAR_AKUN' } })).isi.baris?.some((b) => b.target === 'akun ' + surat('a')))
-    cek('email yang sama tidak bisa mendaftar dua kali (409)', (await daftar({ nim: nim(2) })).status === 409)
-    cek('NIM yang sama tidak bisa mendaftar dua kali (409)', (await daftar({ email: surat('b') })).status === 409)
+    // Satu mahasiswa hanya boleh memiliki satu akun (7 Des 2026). NIM yang sudah punya akun selalu ditolak, juga bila ditulis
+    // dengan nol di depan yang berbeda; nama hanya menentukan pesannya. Nama kembar dengan NIM lain tetap boleh.
+    const SATU = 'Satu mahasiswa hanya boleh memiliki satu akun.'
+    const sebelumSatu = await jumlah()
+    const suratSebelumSatu = kotakSurat.length
+    const emailSama = await daftar({ nim: nim(2) })
+    cek('email yang sama tidak bisa mendaftar dua kali (409, satu akun)', emailSama.status === 409 && emailSama.isi.galat?.startsWith('Email ini sudah memiliki akun.') && emailSama.isi.galat.includes(SATU), JSON.stringify(emailSama.isi))
+    const namaNimSama = await daftar({ email: surat('b'), nama: '  UJI daftar.  a   BARU ' })
+    cek(
+      'nama dan NIM sama, email lain: ditolak 409 "sudah memiliki akun" (huruf besar, spasi, tanda baca diabaikan)',
+      namaNimSama.status === 409 && namaNimSama.isi.galat?.startsWith('Mahasiswa dengan nama dan NIM ini sudah memiliki akun.') && namaNimSama.isi.galat.includes(SATU),
+      JSON.stringify(namaNimSama.isi),
+    )
+    const nimSamaNamaLain = await daftar({ email: surat('b'), nama: 'Orang Lain Sama Sekali' })
+    cek('NIM sama, nama lain: ditolak 409 "NIM sudah dipakai akun lain"', nimSamaNamaLain.status === 409 && nimSamaNamaLain.isi.galat?.startsWith('NIM ini sudah dipakai akun lain.'), JSON.stringify(nimSamaNamaLain.isi))
+    cek(
+      'pesannya tidak menyebut nama atau email pemilik NIM',
+      [emailSama, namaNimSama, nimSamaNamaLain].every((r) => !/Uji Daftar A Baru|uji\.daftar\.a\./i.test(r.isi.galat ?? '')),
+    )
+    // NIM yang diketik Admin tanpa nol di depan ("7xxxxxx") adalah NIM yang sama dengan "00007xxxxxx" di pendaftaran.
+    const nimPendek = '7' + SUF
+    await db.pengguna.create({
+      data: {
+        email: surat('pendek'),
+        passwordHash: await bcrypt.hash('umn12345', 10),
+        peran: 'MAHASISWA',
+        mahasiswa: { create: { nim: nimPendek, nama: 'Uji Nol Depan', prodiId: prodi.id, angkatanId: angkatan.id } },
+      },
+    })
+    const sebelumPendek = await jumlah()
+    const pendekSama = await daftar({ email: surat('h'), nama: 'uji nol depan', nim: nimPendek.padStart(11, '0') })
+    cek('NIM tanpa nol di depan (buatan Admin) dikenali sama: nama sama ditolak 409 "sudah memiliki akun"', pendekSama.status === 409 && pendekSama.isi.galat?.startsWith('Mahasiswa dengan nama dan NIM ini'), JSON.stringify(pendekSama.isi))
+    const pendekLain = await daftar({ email: surat('h'), nama: 'Orang Lain Sama Sekali', nim: nimPendek.padStart(11, '0') })
+    cek('NIM tanpa nol di depan, nama lain: ditolak 409 "NIM sudah dipakai"', pendekLain.status === 409 && pendekLain.isi.galat?.startsWith('NIM ini sudah dipakai akun lain.'), JSON.stringify(pendekLain.isi))
+    cek('penolakan satu akun tidak membuat akun, mahasiswa, atau log', (await jumlah()) === sebelumPendek && sebelumPendek.split('/')[2] === sebelumSatu.split('/')[2], sebelumSatu + ' / ' + sebelumPendek + ' → ' + (await jumlah()))
+    cek('penolakan satu akun tidak mengirim email', kotakSurat.length === suratSebelumSatu, kotakSurat.slice(suratSebelumSatu).map((s) => s.ke).join(', '))
+    // Halaman pendaftaran berbahasa Inggris (FormDaftar mengirim `bahasa`): emailnya ikut berbahasa Inggris.
+    const kembar = await daftar({ email: surat('k'), nama: 'Uji Daftar A Baru', nim: nim(8), bahasa: 'en' })
+    cek(
+      'nama kembar dengan NIM lain tetap bisa mendaftar (200)',
+      kembar.status === 200 && (await db.mahasiswa.count({ where: { nama: 'Uji Daftar A Baru' } })) === 2,
+      kembar.status + ' ' + JSON.stringify(kembar.isi).slice(0, 200),
+    )
+    const suratK = kotakSurat.filter((s) => s.ke === surat('k'))
+    cek(
+      'pendaftaran berbahasa Inggris: email selamat datangnya berbahasa Inggris',
+      suratK.length === 1 &&
+        suratK[0].subjek === 'Welcome to VIBE: your account has been created' &&
+        suratK[0].teks.startsWith('Hello Uji Daftar A Baru,') &&
+        suratK[0].teks.includes('Student ID (NIM)') &&
+        suratK[0].teks.includes('DIDN’T CREATE THIS ACCOUNT?') &&
+        suratK[0].teks.includes('/laporkan-akun#token='),
+      JSON.stringify(suratK[0] ?? null).slice(0, 300),
+    )
     const serentak = await Promise.all([daftar({ email: surat('c'), nim: nim(3) }), daftar({ email: surat('d'), nim: nim(3) })])
     cek('dua pendaftaran serentak dengan NIM sama: satu berhasil, satu 409', serentak.map((r) => r.status).sort().join() === '200,409', serentak.map((r) => r.status).join())
+    cek(
+      'dua pendaftaran serentak: hanya akun yang jadi dibuat yang dikirimi email',
+      kotakSurat.filter((s) => s.ke === surat('c') || s.ke === surat('d')).length === 1,
+      kotakSurat.map((s) => s.ke).join(', '),
+    )
 
     // Akses yang dicabut Super Admin tidak bisa diakali dengan mendaftar lagi.
     await db.pengguna.update({ where: { id: barisA.id }, data: { aktif: false } })
@@ -3993,7 +4110,9 @@ try {
     cek('akses dicabut: mendaftar ulang ditolak 409', (await daftar({ nim: nim(2) })).status === 409)
 
     // Produksi: tertutup kecuali dibuka dengan sengaja.
-    const envLama = { NODE_ENV: process.env.NODE_ENV, PENDAFTARAN_MAHASISWA: process.env.PENDAFTARAN_MAHASISWA }
+    const envLama = Object.fromEntries(
+      ['NODE_ENV', 'PENDAFTARAN_MAHASISWA', 'APP_URL', 'SMTP_HOST', 'SMTP_PORT'].map((k) => [k, process.env[k]]),
+    )
     try {
       process.env.NODE_ENV = 'production'
       delete process.env.PENDAFTARAN_MAHASISWA
@@ -4004,7 +4123,34 @@ try {
       process.env.PENDAFTARAN_MAHASISWA = 'ya'
       cek('produksi: hanya nilai "buka" yang membuka', (await daftar({ email: surat('e'), nim: nim(4) })).status === 403)
       process.env.PENDAFTARAN_MAHASISWA = 'buka'
-      cek('produksi: dibuka dengan PENDAFTARAN_MAHASISWA=buka', (await masuk(surat('e'), '')).isi.galat === BELUM && (await daftar({ email: surat('e'), nim: nim(4) })).status === 200)
+      cek('produksi: dibuka dengan PENDAFTARAN_MAHASISWA=buka', (await masuk(surat('e'), '')).isi.galat === BELUM)
+      // Email selamat datang wajib bisa dikirim (7 Des 2026): tanpa SMTP_HOST atau APP_URL akunnya tidak dibuat.
+      delete process.env.APP_URL
+      delete process.env.SMTP_HOST
+      const tanpaEmail = await daftar({ email: surat('e'), nim: nim(4) })
+      cek(
+        'produksi tanpa SMTP_HOST dan APP_URL: pendaftaran ditolak 503, akun tidak dibuat',
+        tanpaEmail.status === 503 &&
+          tanpaEmail.isi.galat === 'Pendaftaran belum bisa dipakai karena pengiriman email belum disiapkan. Hubungi Admin.' &&
+          !(await db.pengguna.findUnique({ where: { email: surat('e') } })),
+        tanpaEmail.status + ' ' + JSON.stringify(tanpaEmail.isi),
+      )
+      process.env.APP_URL = 'https://vibe.contoh.ac.id/'
+      cek('produksi dengan APP_URL tetapi tanpa SMTP_HOST: tetap 503', (await daftar({ email: surat('e'), nim: nim(4) })).status === 503)
+      // Server SMTP yang tidak ada: pengirimannya gagal sesudah akun tersimpan, dan itu tidak boleh menggagalkan pendaftaran.
+      process.env.SMTP_HOST = '127.0.0.1'
+      process.env.SMTP_PORT = '9'
+      const suratSebelumProduksi = kotakSurat.length
+      const produksi = await daftar({ email: surat('e'), nim: nim(4) })
+      cek('produksi dengan SMTP_HOST dan APP_URL: pendaftaran berhasil (200)', produksi.status === 200, produksi.status + ' ' + JSON.stringify(produksi.isi).slice(0, 200))
+      const gagalKirim = await tungguSampai(() =>
+        galatKonsol.find((g) => g.startsWith('Pendaftaran: email selamat datang ke ' + surat('e') + ' gagal dikirim')),
+      )
+      cek(
+        'produksi: email yang gagal terkirim hanya dicatat di konsol server, akunnya tetap ada',
+        Boolean(gagalKirim) && kotakSurat.length === suratSebelumProduksi && Boolean(await db.pengguna.findUnique({ where: { email: surat('e') } })),
+        galatKonsol.join(' | '),
+      )
     } finally {
       for (const [k, v] of Object.entries(envLama)) {
         if (v === undefined) delete process.env[k]
@@ -4027,6 +4173,178 @@ try {
     cek('jaringan lain tidak ikut terblokir', (await dari('203.0.113.10')).status === 400)
   }
 
+  garis('28B. EMAIL SELAMAT DATANG DAN LAPORAN AKUN')
+  {
+    // Akun bagian ini mendaftar dari alamat jaringan lain, supaya tidak memakai jatah 30 per menit bagian 28. Emailnya berawalan
+    // uji.daftar., jadi akun dan log LAPOR_AKUN-nya ikut terhapus bersihkanPendaftaran().
+    const surat = (h) => 'uji.daftar.lapor' + h + '.' + SUF + '@student.umn.ac.id'
+    const nimLapor = (n) => '9967' + SUF + n // 11 angka, lain dari bagian 28
+    const daftarLapor = async (h, n) => {
+      const r = await daftarSendiri.POST(
+        new Request('http://localhost/api/daftar', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-forwarded-for': '198.51.100.28' },
+          body: JSON.stringify({ email: surat(h), nama: 'Uji Lapor ' + h.toUpperCase(), nim: nimLapor(n), prodi: prodi.nama, angkatanId: angkatan.id, sandi: 'sandi-uji-lapor' }),
+        }),
+      )
+      return { status: r.status, id: (await db.pengguna.findUnique({ where: { email: surat(h) } }))?.id }
+    }
+    const lapor = (isi) => tamu('/api/lapor-akun', { metode: 'POST', isi })
+    const tokenDari = (email) => kotakSurat.filter((s) => s.ke === email).at(-1)?.teks.match(/\/laporkan-akun#token=([\w.-]+)/)?.[1] ?? ''
+    const jumlahLapor = (id) => db.logAktivitas.count({ where: { aksi: 'LAPOR_AKUN', aktorId: id } })
+    const WAKTU = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/
+    const HARI = 24 * 60 * 60 * 1000
+
+    const [A, B, C, D] = [await daftarLapor('a', 1), await daftarLapor('b', 2), await daftarLapor('c', 3), await daftarLapor('d', 4)]
+    cek('empat akun uji laporan terdaftar', [A, B, C, D].every((x) => x.status === 200 && x.id), JSON.stringify([A, B, C, D]))
+    const tokenA = tokenDari(surat('a'))
+    cek('email selamat datang membawa token laporan', tokenA.split('.').length === 3, tokenA.slice(0, 40))
+
+    // Tautan yang tidak sah selalu dijawab sama, tanpa mencatat atau mengirim apa pun.
+    const ubahSatu = (t) => t.slice(0, -2) + (t.at(-2) === 'A' ? 'B' : 'A') + t.at(-1) // huruf terakhir hanya berisi bit sisa
+    const tokenSesi = (await cookieSesi(A.id)).split(';')[0].split('=').slice(1).join('=')
+    const suratSebelumTolak = kotakSurat.length
+    for (const [ket, token] of [
+      ['tanpa token', undefined],
+      ['token acak', 'x'.repeat(40)],
+      ['tanda tangan diubah satu huruf', ubahSatu(tokenA)],
+      ['token bukan teks', [tokenA]],
+      ['cookie sesi akun itu sendiri', tokenSesi],
+      ['kedaluwarsa (' + (HARI_BERLAKU + 1) + ' hari)', await buatTokenLapor({ id: A.id, email: surat('a') }, new Date(Date.now() - (HARI_BERLAKU + 1) * HARI))],
+      ['milik akun Super Admin', await buatTokenLapor({ id: idSA, email: 'super.admin@umn.ac.id' })],
+      ['dibuat untuk email lain', await buatTokenLapor({ id: A.id, email: surat('b') })],
+    ]) {
+      const r = await lapor({ token, lapor: true })
+      cek('tautan laporan ditolak 400: ' + ket, r.status === 400 && r.isi.galat === TAUTAN_MATI, r.status + ' ' + JSON.stringify(r.isi))
+    }
+    cek('tautan yang ditolak tidak mencatat log dan tidak mengirim email', (await jumlahLapor(A.id)) === 0 && kotakSurat.length === suratSebelumTolak)
+    const pakaiSesi = await PINTU['/api/sesi'].GET(new Request('http://localhost/api/sesi', { headers: { cookie: 'sk5c_sesi=' + tokenA } }))
+    cek('token laporan tidak bisa dipakai sebagai cookie sesi (401)', pakaiSesi.status === 401, String(pakaiSesi.status))
+    const tua = await lapor({ token: await buatTokenLapor({ id: A.id, email: surat('a') }, new Date(Date.now() - (HARI_BERLAKU - 1) * HARI)) })
+    cek('tautan berumur ' + (HARI_BERLAKU - 1) + ' hari masih berlaku', tua.status === 200 && tua.isi.dilaporkan === null, tua.status + ' ' + JSON.stringify(tua.isi))
+
+    // Membuka tautan hanya memeriksa: data akunnya tampil, tanpa log atau email.
+    const periksa = await lapor({ token: tokenA })
+    cek(
+      'membuka tautan: data akunnya tampil, belum dilaporkan',
+      periksa.status === 200 &&
+        periksa.isi.email === surat('a') &&
+        periksa.isi.nama === 'Uji Lapor A' &&
+        periksa.isi.nim === nimLapor(1) &&
+        periksa.isi.prodi === prodi.nama &&
+        periksa.isi.angkatan === angkatan.label &&
+        WAKTU.test(periksa.isi.didaftarkan ?? '') &&
+        periksa.isi.dilaporkan === null,
+      JSON.stringify(periksa.isi),
+    )
+    cek('membuka tautan tidak mencatat log dan tidak mengirim email', (await jumlahLapor(A.id)) === 0 && kotakSurat.length === suratSebelumTolak)
+    cek('jawabannya tidak memuat kata sandi atau hash', !JSON.stringify(periksa.isi).includes('sandi-uji-lapor') && !JSON.stringify(periksa.isi).includes('$2'))
+
+    // Melapor, selagi admin uji tidak bisa melihat angkatan akun itu (dinonaktifkan sementara, lalu dikembalikan persis).
+    const adminUji = await db.pengguna.findUnique({ where: { email: EMAIL_ADMIN } })
+    const kunciAkses = { penggunaId_angkatanId: { penggunaId: adminUji.id, angkatanId: angkatan.id } }
+    const aksesLama = await db.adminAngkatan.findUnique({ where: kunciAkses })
+    const superAktif = (await db.pengguna.findMany({ where: { peran: 'SUPER_ADMIN', aktif: true }, select: { email: true } })).map((p) => p.email)
+    const bolehMenerima = new Set(
+      (await db.pengguna.findMany({ where: { peran: { in: ['SUPER_ADMIN', 'ADMIN'] }, aktif: true }, select: { email: true } })).map((p) => p.email),
+    )
+    const akunSebelum = await db.pengguna.findUnique({ where: { id: A.id } })
+    await db.adminAngkatan.upsert({
+      where: kunciAkses,
+      create: { penggunaId: adminUji.id, angkatanId: angkatan.id, terlihat: false, olehId: idSA },
+      update: { terlihat: false },
+    })
+    let laporA
+    let suratLaporA
+    try {
+      const dari = kotakSurat.length
+      laporA = await lapor({ token: tokenA, lapor: true })
+      suratLaporA = kotakSurat.slice(dari)
+    } finally {
+      if (aksesLama) await db.adminAngkatan.update({ where: kunciAkses, data: { terlihat: aksesLama.terlihat } })
+      else await db.adminAngkatan.delete({ where: kunciAkses })
+    }
+    const penerimaA = suratLaporA.map((s) => s.ke)
+    const logA = await db.logAktivitas.findFirst({ where: { aksi: 'LAPOR_AKUN', aktorId: A.id } })
+    cek('melapor berhasil (200) dan langsung bertanda dilaporkan', laporA.status === 200 && WAKTU.test(laporA.isi.dilaporkan ?? ''), JSON.stringify(laporA.isi))
+    cek(
+      'tercatat LAPOR_AKUN atas nama akun itu, bersasaran akunnya, dengan jumlah penerima email',
+      logA?.target === 'akun ' + surat('a') &&
+        logA.rincian?.nim === nimLapor(1) &&
+        logA.rincian.nama === 'Uji Lapor A' &&
+        WAKTU.test(logA.rincian.didaftarkan ?? '') &&
+        logA.rincian.penerima === penerimaA.length,
+      JSON.stringify(logA ?? null),
+    )
+    cek('email laporan terkirim ke semua Super Admin yang aktif', superAktif.length > 0 && superAktif.every((e) => penerimaA.includes(e)), penerimaA.join(', '))
+    cek(
+      'penerimanya hanya Super Admin dan admin yang aktif, masing-masing sekali',
+      penerimaA.length > 0 && penerimaA.every((e) => bolehMenerima.has(e)) && new Set(penerimaA).size === penerimaA.length,
+      penerimaA.join(', '),
+    )
+    cek('admin yang tidak bisa melihat angkatan akun itu tidak dikirimi', !penerimaA.includes(EMAIL_ADMIN), penerimaA.join(', '))
+    const isiLaporA = suratLaporA[0]
+    cek(
+      'isi email laporan: email, nama, NIM, dan langkah di Akses Pengguna',
+      isiLaporA?.subjek === 'Akun VIBE dilaporkan pemilik email: ' + surat('a') &&
+        ['Uji Lapor A', nimLapor(1), 'Akses Pengguna', 'cabut akses', 'http://localhost/masuk'].every((x) => isiLaporA.teks.includes(x)),
+      JSON.stringify(isiLaporA ?? null).slice(0, 300),
+    )
+    const akunSesudah = await db.pengguna.findUnique({ where: { id: A.id } })
+    cek(
+      'laporan tidak mengubah akunnya (masih aktif, email dan kata sandi sama)',
+      akunSesudah.aktif === true && akunSesudah.email === akunSebelum.email && akunSesudah.passwordHash === akunSebelum.passwordHash,
+    )
+    cek('akses angkatan admin uji kembali seperti semula', JSON.stringify(await db.adminAngkatan.findUnique({ where: kunciAkses })) === JSON.stringify(aksesLama))
+
+    // Tautan yang sama dibuka atau ditekan lagi: "sudah dilaporkan", tanpa log atau email baru.
+    const dariLagi = kotakSurat.length
+    const lagi = await lapor({ token: tokenA, lapor: true })
+    const periksaLagi = await lapor({ token: tokenA })
+    cek(
+      'laporan kedua: 200 dengan waktu laporan pertama, tanpa log atau email baru',
+      lagi.status === 200 &&
+        lagi.isi.dilaporkan === laporA.isi.dilaporkan &&
+        periksaLagi.isi.dilaporkan === laporA.isi.dilaporkan &&
+        (await jumlahLapor(A.id)) === 1 &&
+        kotakSurat.length === dariLagi,
+      JSON.stringify(lagi.isi),
+    )
+
+    const dariB = kotakSurat.length
+    const laporB = await lapor({ token: tokenDari(surat('b')), lapor: true })
+    const penerimaB = kotakSurat.slice(dariB).map((s) => s.ke)
+    cek('admin yang bisa melihat angkatan akun itu ikut dikirimi', laporB.status === 200 && penerimaB.includes(EMAIL_ADMIN), penerimaB.join(', '))
+
+    // Dua laporan serentak untuk akun yang sama: baris akunnya dikunci, jadi hanya satu yang tercatat dan dikirim.
+    const tokenC = tokenDari(surat('c'))
+    const dariC = kotakSurat.length
+    const serentak = await Promise.all([lapor({ token: tokenC, lapor: true }), lapor({ token: tokenC, lapor: true })])
+    const suratC = kotakSurat.slice(dariC)
+    const logC = await db.logAktivitas.findFirst({ where: { aksi: 'LAPOR_AKUN', aktorId: C.id } })
+    cek(
+      'dua laporan serentak: keduanya 200, tercatat sekali, email terkirim sekali per penerima',
+      serentak.every((r) => r.status === 200) &&
+        (await jumlahLapor(C.id)) === 1 &&
+        suratC.length === logC?.rincian?.penerima &&
+        new Set(suratC.map((s) => s.ke)).size === suratC.length,
+      serentak.map((r) => r.status).join() + ' / ' + suratC.length + ' email',
+    )
+
+    // Email akunnya diganti (misalnya oleh Super Admin): tautan lama mati.
+    await db.pengguna.update({ where: { id: D.id }, data: { email: surat('d2') } })
+    const laporD = await lapor({ token: tokenDari(surat('d')), lapor: true })
+    cek('email akunnya sudah diganti: tautan lama ditolak 400', laporD.status === 400 && laporD.isi.galat === TAUTAN_MATI && (await jumlahLapor(D.id)) === 0, JSON.stringify(laporD.isi))
+
+    const logAdmin = await admin('/api/log', { metode: 'POST', isi: { jenis: 'aktivitas', aksi: 'LAPOR_AKUN' } })
+    cek(
+      'admin bisa menyaring Log Aktivitas dengan aksi LAPOR_AKUN',
+      logAdmin.status === 200 && logAdmin.isi.baris?.some((b) => b.target === 'akun ' + surat('a')),
+      logAdmin.status + ' ' + JSON.stringify(logAdmin.isi).slice(0, 200),
+    )
+  }
+  lepasEmail()
+
   garis('29. KELUAR')
   await sa('/api/keluar', { metode: 'POST' })
   await mhs('/api/keluar', { metode: 'POST' })
@@ -4035,6 +4353,7 @@ try {
   gagal++
   console.log('GAGAL tak terduga: ' + (e?.stack ?? e))
 } finally {
+  lepasEmail()
   await bersihkan()
   const sisa = await db.mahasiswa.count({ where: { nim: NIM } })
   console.log('\nData uji dibersihkan: ' + (sisa === 0 ? 'ya' : 'TIDAK — ' + sisa + ' sisa'))

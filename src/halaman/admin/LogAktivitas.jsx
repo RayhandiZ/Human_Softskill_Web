@@ -211,6 +211,9 @@ const LABEL_RINCIAN = {
   kota: 'Kota',
   penandaTangan: 'Nama penanda tangan',
   letakDiubah: 'Isian yang letak atau gayanya diubah',
+  // Laporan akun dari email selamat datang pendaftaran (LAPOR_AKUN, src/server/laporAkun.js).
+  didaftarkan: 'Didaftarkan',
+  penerima: 'Penerima email laporan',
 }
 
 const KUNCI_NAMA = ['prodi', 'fakultas', 'angkatan', 'label', 'periode', 'dibuka', 'ditutup', 'angkatanTerkunci']

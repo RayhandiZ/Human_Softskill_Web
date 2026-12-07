@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Card, EmptyState, KartuAngka } from '../../components/Ui'
 import ChartFrame from '../../components/charts/ChartFrame'
 import {
+  IconAlert,
   IconBuilding,
   IconCalendar,
   IconCertificate,
@@ -58,6 +59,7 @@ const IKON_LOG = {
   UBAH_AKSES: IconUsers,
   TAMBAH_AKUN: IconUsers,
   DAFTAR_AKUN: IconUsers,
+  LAPOR_AKUN: IconAlert,
   UBAH_AKUN: IconUsers,
   HAPUS_AKUN: IconHapus,
   UBAH_IZIN: IconCheckShield,

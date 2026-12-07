@@ -15,8 +15,8 @@ const KUNCI_LAMA = 'sk5c.bahasa'
 
 /* Bahasa bila pengguna belum pernah memilih: halaman masuk Inggris karena penggunanya tidak hanya
    orang Indonesia, panel tetap Indonesia. Lupa dan atur kata sandi ikut halaman masuk (16 Nov 2026), supaya bahasanya tidak
-   berganti saat tautan "Lupa kata sandi?" ditekan. */
-const RUTE_INGGRIS = ['/masuk', '/lupa-sandi', '/atur-sandi']
+   berganti saat tautan "Lupa kata sandi?" ditekan. Begitu juga halaman laporan akun dari email selamat datang (7 Des 2026). */
+const RUTE_INGGRIS = ['/masuk', '/lupa-sandi', '/atur-sandi', '/laporkan-akun']
 export const bahasaBawaan = (jalur) => (RUTE_INGGRIS.includes(jalur) ? 'en' : 'id')
 
 export const BAHASA = [

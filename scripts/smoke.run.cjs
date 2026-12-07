@@ -49,6 +49,13 @@ const ISI = {
     [/href="\/lupa-sandi"/, 'tautan untuk meminta tautan baru', true, true],
     [/autocomplete="new-password"/i, 'kolom sandi baru tidak tampil tanpa token', false, true],
   ],
+  /* Laporan akun dari email selamat datang (7 Des 2026); bawaannya Inggris seperti halaman masuk. */
+  '/laporkan-akun': [
+    [/Tautan tidak berlaku|Link no longer valid/, 'tanpa token: tautan tidak berlaku'],
+    [/Tautan laporan berlaku 30 hari|Report links are valid for 30 days/, 'masa berlaku tautan laporan disebut'],
+    [/Laporkan akun ini|Report this account/, 'tombol lapor tidak tampil tanpa token', false],
+    [/href="\/masuk"/, 'jalan kembali ke halaman masuk', true, true],
+  ],
   '/mahasiswa/tentang': isiTentang('mahasiswa'),
   '/dosen/tentang': isiTentang('dosen'),
   '/mahasiswa': [
@@ -331,6 +338,7 @@ const RUTE = [
   // Halaman di luar panel; sesinya tidak berpengaruh.
   ['student', '/lupa-sandi', 'Lupa kata sandi'],
   ['student', '/atur-sandi', 'Atur kata sandi baru'],
+  ['student', '/laporkan-akun', 'Laporkan akun (tanpa token)'],
   ['student', '/mahasiswa', 'Ringkasan mahasiswa'],
   ['student', '/mahasiswa/tentang', 'Tentang VIBE (mahasiswa)'],
   ['student', '/mahasiswa/transkrip', 'Transkrip'],
