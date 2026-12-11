@@ -23,10 +23,12 @@ import { useStore } from '../../lib/store'
 import { useAuth } from '../../lib/auth'
 import { useTeks } from '../../lib/bahasa'
 import { kunciSesi, useProfil } from '../../lib/profil'
+import { useTurPanel } from '../../lib/tur'
 import { useAksesibilitas } from '../../lib/aksesibilitas'
 import { useBilahSusut } from '../../lib/bilahSusut'
 import { useGulirHalus } from '../../lib/gulirHalus'
 import LoncengMahasiswa from './bagian/LoncengMahasiswa'
+import TurMahasiswa from './bagian/TurMahasiswa'
 import PeralihanTentang from '../tentang/bagian/PeralihanTentang'
 
 const PINTASAN = [
@@ -82,6 +84,9 @@ export default function MahasiswaLayout({ children }) {
   // Kapsul bilah atas memanjang di puncak halaman dan menyusut selebar isi saat digulir; lihat index.css › bilah atas
   // yang menyusut.
   const bilah = useBilahSusut()
+  // Tur pengenalan: muncul sendiri sekali per akun di Beranda, dan bisa diulang dari tombol bantuan dan menu akun
+  // (README.md › Tur panel mahasiswa). Sasarannya ditandai data-tur.
+  const tur = useTurPanel(kunciSesi(user, student.nim), '/mahasiswa')
 
   /* Tentang VIBE adalah halaman khusus tanpa menu samping, bilah atas, dan footer panel; ia mengatur bilah atasnya sendiri
      (TentangVibe.jsx). Layout ini tetap terpasang dan urutan anaknya sama, supaya setelan aksesibilitas, gulir halus, tombol
@@ -156,21 +161,28 @@ export default function MahasiswaLayout({ children }) {
 
               <div className="ml-auto flex items-center gap-1">
                 <LoncengMahasiswa t={t} />
-                {/* Di HP pemilih bahasa pindah ke laci, seperti panel Kemahasiswaan, supaya tombol menu aksesibilitas
-                    muat sampai lebar 360px. */}
-                <span className="hidden sm:block">
-                  <TombolBahasa nada="terang" />
-                </span>
-                <TombolTema />
-                <MenuAksesibilitas />
+                {/* Pembungkus ini hanya penanda satu langkah tur (bahasa, tema, aksesibilitas); jaraknya sama, jadi susunan
+                    bilah tidak berubah. */}
+                <div data-tur="tampilan" className="flex items-center gap-1">
+                  {/* Di HP pemilih bahasa pindah ke laci, seperti panel Kemahasiswaan, supaya tombol menu aksesibilitas
+                      muat sampai lebar 360px. */}
+                  <span className="hidden sm:block">
+                    <TombolBahasa nada="terang" />
+                  </span>
+                  <TombolTema />
+                  <MenuAksesibilitas />
+                </div>
                 {/* Nama dan NIM baru tampil mulai md: di layar 640 sampai 680px isi kapsul tidak muat bersama logo. */}
-                <MenuAkun
-                  foto={foto}
-                  tone="terang"
-                  rinci={{ judul: student.name, sub: student.nim + ' · ' + teks(student.program) }}
-                  rinciDari="md:block"
-                  tentang={TENTANG}
-                />
+                <div data-tur="akun">
+                  <MenuAkun
+                    foto={foto}
+                    tone="terang"
+                    rinci={{ judul: student.name, sub: student.nim + ' · ' + teks(student.program) }}
+                    rinciDari="md:block"
+                    tentang={TENTANG}
+                    onTur={tur.mulai}
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -194,7 +206,8 @@ export default function MahasiswaLayout({ children }) {
       </div>
       )}
 
-      <LayananTambahan asisten="mahasiswa" />
+      <LayananTambahan asisten="mahasiswa" onTur={tur.mulai} />
+      <TurMahasiswa buka={tur.buka} onTutup={tur.selesai} menu={MENU} nama={student.name.split(' ')[0]} />
       <PeralihanTentang alamat={TENTANG} />
       {a11y.pemandu ? <PemanduBaca /> : null}
 

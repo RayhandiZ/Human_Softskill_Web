@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { IconChat, IconChevronRight, IconX } from '../Icons'
+import { IconChat, IconChevronRight, IconSpark, IconX } from '../Icons'
 import { LAYANAN } from '../../lib/layanan'
 import { useTeks } from '../../lib/bahasa'
 import { KeteranganAsisten, PanelAsisten, UbinAsisten, useAsisten } from './AsistenVibe'
@@ -10,9 +10,11 @@ import { KeteranganAsisten, PanelAsisten, UbinAsisten, useAsisten } from './Asis
    15 Nov 2026 panel dosen menaikkannya di atas bilah bawah HP, yang kini diganti laci. Tombolnya selalu terlihat, juga
    saat halaman digulir (pilihan pemilik produk), walau di pojok kanan bawah ia menutupi sedikit isi.
    `asisten` ('mahasiswa' | 'dosen') memasang Asisten VIBE sebagai pilihan pertama, di atas saluran petugas; panelnya
-   melebar menjadi percakapan saat pilihan itu dibuka (AsistenVibe.jsx, README.md › Asisten VIBE). */
+   melebar menjadi percakapan saat pilihan itu dibuka (AsistenVibe.jsx, README.md › Asisten VIBE).
+   `onTur`: memasang pilihan Tur panel sesudahnya, yang menutup panel ini lalu memulai tur pengenalan (panel mahasiswa
+   dan dosen; README.md › Tur panel mahasiswa). */
 
-export default function LayananTambahan({ asisten: peranAsisten = null }) {
+export default function LayananTambahan({ asisten: peranAsisten = null, onTur = null }) {
   const t = useTeks()
   const [buka, setBuka] = useState(false)
   const [layar, setLayar] = useState('menu')
@@ -100,11 +102,36 @@ export default function LayananTambahan({ asisten: peranAsisten = null }) {
                     </button>
                   </li>
                 ) : null}
+                {onTur ? (
+                  <li className="layanan-item" style={{ animationDelay: (peranAsisten ? 1 : 0) * 55 + 'ms' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBuka(false)
+                        // Fokus dititipkan ke tombol bantuan, supaya kembali ke sana sesudah tur ditutup.
+                        tombol.current?.focus()
+                        onTur()
+                      }}
+                      className="flex w-full items-center gap-3 rounded-2xl px-2.5 py-2.5 text-left transition hover:bg-[color-mix(in_srgb,var(--surface-2)_70%,transparent)]"
+                    >
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand-ink">
+                        <IconSpark size={19} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[14px] font-bold leading-snug text-ink">{t('Tur panel')}</span>
+                        <span className="block truncate text-[12.5px] leading-snug text-ink-2">
+                          {t('Kenali isi panel ini langkah demi langkah')}
+                        </span>
+                      </span>
+                      <IconChevronRight size={16} className="shrink-0 text-ink-3" />
+                    </button>
+                  </li>
+                ) : null}
                 {LAYANAN.map((l, i) => (
                   <li
                     key={l.id}
                     className="layanan-item"
-                    style={{ animationDelay: (i + (peranAsisten ? 1 : 0)) * 55 + 'ms' }}
+                    style={{ animationDelay: (i + (peranAsisten ? 1 : 0) + (onTur ? 1 : 0)) * 55 + 'ms' }}
                   >
                     <a
                       href={l.tautan}

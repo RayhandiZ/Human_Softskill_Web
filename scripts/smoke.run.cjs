@@ -377,7 +377,7 @@ const RUTE = [
 ;(async () => {
   const bundle = require('./bundle.cjs')
   const mod = require(bundle('smoke.jsx', '.smoke.cjs', { platform: 'browser', format: 'cjs', loader: { '.jsx': 'jsx' }, jsx: 'automatic' }))
-  const { render, daftarUji, ujiMenuHp, ujiAspek, ujiRingkasHp, ujiPeta, ujiRiwayat, ujiLoncengAdmin, ujiPembaruanAdmin, ujiSasaranInput, ujiKeputusanKoreksi, ujiSasaranDanTanda, ujiPenyuntingFoto, ujiLihatFoto, ujiSegarkanData, ujiLaciAdmin, ujiStatusData, ujiLipatOverview, ujiAlurDosen, ujiLayarUnggah, ujiBahasa, ujiSeretBahasa, ujiLayanan, ujiPanelLain, ujiKamus, ujiOtomatis, ujiStatusPolos, ujiCetakTranskrip, ujiTandaDraft, ujiTrenSemester, ujiKurva, ujiPerkembangan, ujiPenandaMenu, ujiSertifikat, ujiSertifikatAdmin, ujiAlurSertifikat,ujiAngkatan, ujiKurikulum, ujiSuperAdmin, ujiPanelSuper, ujiRincianLog, ujiSakelarWewenang, ujiMatriksWewenang, ujiSyaratSertifikat, ujiMataSandi, ujiDaftar, ujiBahasaMasuk, ujiPenilaian, perAngkatan, BATAS_BARIS_ASPEK } = mod
+  const { render, daftarUji, ujiMenuHp, ujiAspek, ujiRingkasHp, ujiPeta, ujiRiwayat, ujiLoncengAdmin, ujiPembaruanAdmin, ujiSasaranInput, ujiKeputusanKoreksi, ujiSasaranDanTanda, ujiPenyuntingFoto, ujiLihatFoto, ujiSegarkanData, ujiLaciAdmin, ujiStatusData, ujiLipatOverview, ujiAlurDosen, ujiLayarUnggah, ujiBahasa, ujiSeretBahasa, ujiLayanan, ujiPanelLain, ujiKamus, ujiOtomatis, ujiStatusPolos, ujiCetakTranskrip, ujiTandaDraft, ujiTrenSemester, ujiKurva, ujiPerkembangan, ujiPenandaMenu, ujiSertifikat, ujiSertifikatAdmin, ujiAlurSertifikat,ujiAngkatan, ujiKurikulum, ujiSuperAdmin, ujiPanelSuper, ujiRincianLog, ujiSakelarWewenang, ujiMatriksWewenang, ujiSyaratSertifikat, ujiMataSandi, ujiDaftar, ujiBahasaMasuk, ujiPenilaian, ujiTurMahasiswa, ujiTurDosen, perAngkatan, BATAS_BARIS_ASPEK } = mod
   let gagal = 0
 
   /* ----------------------------- tanpa data ------------------------------ */
@@ -769,6 +769,121 @@ const RUTE = [
   gagal += rusakRiwayat.length
   console.log((rusakRiwayat.length ? 'GAGAL  ' : 'OK     ') + 'history')
   for (const [ket, ok, rinci] of cekRiwayat) {
+    console.log('       ' + (ok ? 'v ' : 'x ') + ket + (ok || rinci === undefined ? '' : '  → ' + rinci))
+  }
+
+  /* ------------------------- tur panel mahasiswa (sesi mR) ------------------------ */
+  console.log('')
+  const bahasaSebelumTur = w.localStorage.getItem('sk5c.bahasa.pilihan')
+  w.localStorage.setItem('sk5c.bahasa.pilihan', 'id')
+  const htur = await ujiTurMahasiswa()
+  if (bahasaSebelumTur == null) w.localStorage.removeItem('sk5c.bahasa.pilihan')
+  else w.localStorage.setItem('sk5c.bahasa.pilihan', bahasaSebelumTur)
+  const judulTur = (u) => (u ?? []).map((l) => l.judul)
+  const halamanTur = ['Beranda', 'Transkrip', 'Peta Perjalanan', 'Riwayat', 'Sertifikat', 'Tentang VIBE']
+  const bagianTur = (tampilan) =>
+    ['Nilai akhir', 'Aspek penilaian', ...(htur.adaLonceng ? ['Nilai yang belum masuk'] : []), tampilan, 'Akun Anda', 'Butuh bantuan?']
+  const harapLebar = [...halamanTur, ...bagianTur('Bahasa, tema, dan aksesibilitas')]
+  const harapHp = ['Menu halaman', ...bagianTur('Tema dan aksesibilitas')]
+  const kunciTur = JSON.stringify(['nim:' + mR.nim])
+  const nomorUrut = (u) => Boolean(u?.length) && u.every((l, i) => l.n === i + 1 && l.dari === u.length)
+  const cekTur = [
+    ['tidak langsung menutupi Beranda begitu terbuka', htur.tidakLangsung],
+    ['muncul sendiri pada kunjungan pertama ke Beranda', htur.munculSendiri],
+    ['sambutan menyebut nama depan mahasiswa', /^Selamat datang di VIBE, \S+!$/.test(htur.sambutan ?? ''), htur.sambutan],
+    ['kartunya dialog modal berjudul dan berketerangan', htur.dialogModal],
+    ['tidak ikut tercetak', htur.takTercetak],
+    ['kartu tampil sesudah lubang tiba', htur.kartuTampil],
+    ['fokus langsung di tombol Mulai tur', htur.fokusDiMulai],
+    ['ada pilihan Lewati tur', htur.adaLewati],
+    ['panah kiri kembali ke langkah sebelumnya', htur.panahKiriKembali],
+    ['layar lebar: tiap halaman menu samping lalu bagian utama, tanpa langkah tombol menu',
+      JSON.stringify(judulTur(htur.urutan)) === JSON.stringify(harapLebar), judulTur(htur.urutan).join(' › ')],
+    ['nomor langkah urut, sambutan tidak dihitung', nomorUrut(htur.urutan)],
+    ['tombol Kembali baru ada mulai langkah kedua', (htur.urutan ?? []).every((l, i) => l.kembali === (i > 0))],
+    ['langkah terakhir: Mulai menjelajah', /Mulai menjelajah/.test(htur.urutan?.at(-1)?.utama ?? '')],
+    ['tiap kartu langkah tampil', (htur.urutan ?? []).every((l) => l.tampil === 'ya')],
+    ['selesai menutup tur', htur.selesaiMenutup],
+    ['selesai diingat untuk akun ini', JSON.stringify(htur.tercatatSelesai) === kunciTur, JSON.stringify(htur.tercatatSelesai)],
+    ['tidak muncul sendiri lagi untuk akun yang sama', htur.sekaliSaja],
+    ['tombol bantuan punya pilihan Tur panel', htur.adaTombolTur],
+    ['Tur panel memulai ulang dari sambutan', /^Selamat datang di VIBE/.test(htur.ulangDariBantuan ?? '')],
+    ['panel bantuan menutup saat tur dimulai', htur.panelBantuanTertutup],
+    ['Escape menutup tur', htur.escMenutup],
+    ['menu akun punya pilihan Tur panel', htur.adaTurDiMenuAkun],
+    ['Tur panel di menu akun memulai dari sambutan', /^Selamat datang di VIBE/.test(htur.ulangDariMenuAkun ?? '')],
+    ['menu akun menutup saat tur dimulai', htur.menuAkunTertutup],
+    ['sesudah tur ditutup, fokus kembali ke tombol menu akun', htur.fokusKembaliKeMenuAkun],
+    ['dari halaman lain: Beranda dibuka dulu', htur.ulangPindahKeBeranda],
+    ['dari halaman lain: tur tidak mulai di halaman itu', htur.takMulaiDiHalamanLain],
+    ['HP: muncul sendiri juga', htur.hpMuncul],
+    ['HP: halaman lewat tombol garis tiga, kalimat tema versi sempit',
+      JSON.stringify(judulTur(htur.hpUrutan)) === JSON.stringify(harapHp), judulTur(htur.hpUrutan).join(' › ')],
+    ['HP: langkah menu mendaftar keenam halaman', htur.hpUrutan?.[0]?.butir === halamanTur.length, String(htur.hpUrutan?.[0]?.butir)],
+    ['HP: nomor langkah urut', nomorUrut(htur.hpUrutan)],
+    ['HP: Escape menutup, dan tur yang dilewati juga diingat',
+      htur.hpEscMenutup && JSON.stringify(htur.hpTercatatLewati) === kunciTur, JSON.stringify(htur.hpTercatatLewati)],
+  ]
+  const rusakTur = cekTur.filter(([, ok]) => !ok)
+  gagal += rusakTur.length
+  console.log((rusakTur.length ? 'GAGAL  ' : 'OK     ') + 'Tur panel mahasiswa')
+  for (const [ket, ok, rinci] of cekTur) {
+    console.log('       ' + (ok ? 'v ' : 'x ') + ket + (ok || rinci === undefined ? '' : '  → ' + rinci))
+  }
+
+  /* ------------------------- tur panel dosen (sesi dosen) ------------------------ */
+  console.log('')
+  const sesiSebelumTurDosen = w.localStorage.getItem('sk5c.session')
+  w.localStorage.setItem('sk5c.session', SESI.dosen)
+  w.localStorage.setItem('sk5c.bahasa.pilihan', 'id')
+  const hturD = await ujiTurDosen()
+  if (bahasaSebelumTur == null) w.localStorage.removeItem('sk5c.bahasa.pilihan')
+  else w.localStorage.setItem('sk5c.bahasa.pilihan', bahasaSebelumTur)
+  if (sesiSebelumTurDosen == null) w.localStorage.removeItem('sk5c.session')
+  else w.localStorage.setItem('sk5c.session', sesiSebelumTurDosen)
+  const halamanTurD = ['Beranda', 'Unggah Nilai', 'Profil', 'Tentang VIBE']
+  const bagianTurD = (tampilan) => [
+    'Ringkasan kelas',
+    'Kelengkapan per tugas',
+    ...(hturD.adaNilaiMahasiswa ? ['Nilai mahasiswa'] : []),
+    tampilan,
+    'Akun Anda',
+    'Butuh bantuan?',
+  ]
+  const harapLebarD = ['Kelas Anda', ...halamanTurD, ...bagianTurD('Bahasa, tema, dan aksesibilitas')]
+  const harapHpD = ['Kelas Anda', 'Menu halaman', ...bagianTurD('Tema dan aksesibilitas')]
+  const kunciTurD = JSON.stringify(['nip:' + JSON.parse(SESI.dosen).nip])
+  const cekTurD = [
+    ['tidak langsung menutupi Beranda begitu terbuka', hturD.tidakLangsung],
+    ['muncul sendiri pada kunjungan pertama ke Beranda', hturD.munculSendiri],
+    ['sambutan menyebut nama dosen tanpa gelar di belakang koma',
+      hturD.sambutan === 'Selamat datang di VIBE, Simon Petrus Wenehenubun!', hturD.sambutan],
+    ['layar lebar: kelas, tiap halaman menu samping, lalu kartu Beranda dan bilah atas',
+      JSON.stringify(judulTur(hturD.urutan)) === JSON.stringify(harapLebarD), judulTur(hturD.urutan).join(' › ')],
+    ['nomor langkah urut, sambutan tidak dihitung', nomorUrut(hturD.urutan)],
+    ['tiap kartu langkah tampil', (hturD.urutan ?? []).every((l) => l.tampil === 'ya')],
+    ['selesai menutup tur', hturD.selesaiMenutup],
+    ['selesai diingat dengan NIP dosen', JSON.stringify(hturD.tercatatSelesai) === kunciTurD, JSON.stringify(hturD.tercatatSelesai)],
+    ['tidak muncul sendiri lagi untuk akun yang sama', hturD.sekaliSaja],
+    ['menu akun punya pilihan Tur panel', hturD.adaTurDiMenuAkun],
+    ['Tur panel di menu akun memulai dari sambutan', /^Selamat datang di VIBE/.test(hturD.ulangDariMenuAkun ?? '')],
+    ['Escape menutup tur, fokus kembali ke tombol menu akun', hturD.escMenutup && hturD.fokusKembaliKeMenuAkun],
+    ['tombol bantuan punya pilihan Tur panel', hturD.adaTombolTur],
+    ['Tur panel di tombol bantuan memulai dari sambutan', /^Selamat datang di VIBE/.test(hturD.ulangDariBantuan ?? '')],
+    ['panel bantuan menutup saat tur dimulai', hturD.panelBantuanTertutup],
+    ['dari Unggah Nilai: Beranda dibuka dulu', hturD.ulangPindahKeBeranda],
+    ['dari Unggah Nilai: tur tidak mulai di halaman itu', hturD.takMulaiDiHalamanLain],
+    ['HP: muncul sendiri juga', hturD.hpMuncul],
+    ['HP: kelas di atas isi, halaman lewat tombol garis tiga, kalimat tema versi sempit',
+      JSON.stringify(judulTur(hturD.hpUrutan)) === JSON.stringify(harapHpD), judulTur(hturD.hpUrutan).join(' › ')],
+    ['HP: langkah menu mendaftar keempat halaman', hturD.hpUrutan?.[1]?.butir === halamanTurD.length, String(hturD.hpUrutan?.[1]?.butir)],
+    ['HP: Escape menutup, dan tur yang dilewati juga diingat',
+      hturD.hpEscMenutup && JSON.stringify(hturD.hpTercatatLewati) === kunciTurD, JSON.stringify(hturD.hpTercatatLewati)],
+  ]
+  const rusakTurD = cekTurD.filter(([, ok]) => !ok)
+  gagal += rusakTurD.length
+  console.log((rusakTurD.length ? 'GAGAL  ' : 'OK     ') + 'Tur panel dosen')
+  for (const [ket, ok, rinci] of cekTurD) {
     console.log('       ' + (ok ? 'v ' : 'x ') + ket + (ok || rinci === undefined ? '' : '  → ' + rinci))
   }
 

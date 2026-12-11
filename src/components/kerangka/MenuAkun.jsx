@@ -4,12 +4,21 @@ import { useRouter } from 'next/navigation'
 import { labelPeran, panelPengguna, useAuth } from '../../lib/auth'
 import { useTeks } from '../../lib/bahasa'
 import { Avatar } from '../Ui'
-import { IconChevronDown, IconChevronRight, IconInfo, IconLogout, IconUsers } from '../Icons'
+import { IconChevronDown, IconChevronRight, IconInfo, IconLogout, IconTanya, IconUsers } from '../Icons'
 
 /* `rinciDari`: kelas titik mulai nama dan email tampil di samping avatar. Bawaannya sm:block; panel
    Kemahasiswaan memakai min-[1440px]:block karena di bawah lebar itu teks ini menghimpit lokasi halaman.
-   `tentang`: alamat halaman Tentang VIBE panel ini (mahasiswa dan dosen); tanpa itu butirnya tidak ada. */
-export default function MenuAkun({ foto = null, tone = 'onbrand', rinci = null, rinciDari = 'sm:block', tentang = null }) {
+   `tentang`: alamat halaman Tentang VIBE panel ini (mahasiswa dan dosen); tanpa itu butirnya tidak ada.
+   `onTur`: memasang butir Tur panel yang menutup menu lalu memulai tur pengenalan (panel mahasiswa
+   dan dosen; README.md › Tur panel mahasiswa). */
+export default function MenuAkun({
+  foto = null,
+  tone = 'onbrand',
+  rinci = null,
+  rinciDari = 'sm:block',
+  tentang = null,
+  onTur = null,
+}) {
   const { user, logout } = useAuth()
   const t = useTeks()
   const router = useRouter()
@@ -106,6 +115,22 @@ export default function MenuAkun({ foto = null, tone = 'onbrand', rinci = null, 
               {t('Tentang VIBE')}
               <IconChevronRight size={16} className="ml-auto text-ink-3" />
             </Link>
+          ) : null}
+          {onTur ? (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false)
+                // Fokus dititipkan ke tombol menu akun, supaya kembali ke sana sesudah tur ditutup.
+                tombol.current?.focus()
+                onTur()
+              }}
+              className="flex w-full items-center gap-2.5 border-b border-line px-4 py-2.5 text-left text-sm font-semibold text-ink transition hover:bg-surface-2"
+            >
+              <IconTanya size={17} className="text-ink-2" />
+              {t('Tur panel')}
+              <IconChevronRight size={16} className="ml-auto text-ink-3" />
+            </button>
           ) : null}
           <button
             type="button"

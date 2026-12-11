@@ -16,8 +16,10 @@ import { PERIODE_AKTIF, cakupanKelasDosen, dosenSesi, labelPeriode } from '../..
 import { useStore } from '../../lib/store'
 import { useTeks } from '../../lib/bahasa'
 import { kunciSesi, useProfil } from '../../lib/profil'
+import { useTurPanel } from '../../lib/tur'
 import StatusData from '../admin/bagian/StatusData'
 import PeralihanTentang from '../tentang/bagian/PeralihanTentang'
+import TurDosen from './bagian/TurDosen'
 
 /* Panel dosen. Kebutuhan tulisan yang lebih besar, kontras, dan alat bantu lain dinyalakan sendiri lewat menu
    aksesibilitas di bilah atas. Menu samping berlabel di layar lebar; di HP tombol garis tiga membuka laci, sama dengan
@@ -48,6 +50,9 @@ export default function DosenLayout({ children }) {
   const jalur = usePathname() ?? '/dosen'
   const [laci, setLaci] = useState(false)
   const { foto } = useProfil(kunciSesi(user))
+  // Tur pengenalan: muncul sendiri sekali per akun di Beranda, dan bisa diulang dari tombol bantuan dan menu akun
+  // (README.md › Tur panel dosen). Sasarannya ditandai data-tur.
+  const tur = useTurPanel(kunciSesi(user), '/dosen')
 
   const dosen = dosenSesi(user)
 
@@ -73,7 +78,8 @@ export default function DosenLayout({ children }) {
       menu={MENU}
       sisipMenu={
         kelas ? (
-          <div className="mb-5 rounded-2xl bg-surface-2 px-3.5 py-3">
+          // data-tur: sasaran langkah Kelas Anda di tur panel dosen (bagian/TurDosen.jsx).
+          <div data-tur="kelas" className="mb-5 rounded-2xl bg-surface-2 px-3.5 py-3">
             <p className="text-[12.5px] font-semibold text-ink-2">{t('Kelas Anda')}</p>
             <p className="mt-0.5 text-[13.5px] font-bold leading-snug text-ink">{kelas}</p>
           </div>
@@ -89,24 +95,32 @@ export default function DosenLayout({ children }) {
       }
       kananAtas={
         <>
-          {/* Di HP pemilih bahasa pindah ke laci, seperti panel mahasiswa, supaya tombol garis tiga muat di bilah atas. */}
-          <span className="hidden sm:block">
-            <TombolBahasa nada="terang" />
-          </span>
-          <TombolTema />
-          <MenuAksesibilitas />
-          <MenuAkun
-            foto={foto}
-            tone="terang"
-            rinci={{ judul: user?.name ?? '', sub: user?.email ?? '' }}
-            rinciDari="min-[1280px]:block"
-            tentang={TENTANG}
-          />
+          {/* Pembungkus ini hanya penanda satu langkah tur (bahasa, tema, aksesibilitas); jaraknya sama dengan jarak tombol
+              bilah atas, jadi susunannya tidak berubah. */}
+          <div data-tur="tampilan" className="flex items-center gap-1 sm:gap-2">
+            {/* Di HP pemilih bahasa pindah ke laci, seperti panel mahasiswa, supaya tombol garis tiga muat di bilah atas. */}
+            <span className="hidden sm:block">
+              <TombolBahasa nada="terang" />
+            </span>
+            <TombolTema />
+            <MenuAksesibilitas />
+          </div>
+          <div data-tur="akun">
+            <MenuAkun
+              foto={foto}
+              tone="terang"
+              rinci={{ judul: user?.name ?? '', sub: user?.email ?? '' }}
+              rinciDari="min-[1280px]:block"
+              tentang={TENTANG}
+              onTur={tur.mulai}
+            />
+          </div>
         </>
       }
       meta={
         <>
-          <p className="text-[13.5px] text-ink-2">{kelas ? kelas + ' · ' + periode : periode}</p>
+          {/* Di HP dan saat menu samping disembunyikan, langkah Kelas Anda menyorot baris ini. */}
+          <p data-tur="kelas" className="text-[13.5px] text-ink-2">{kelas ? kelas + ' · ' + periode : periode}</p>
           <StatusData />
         </>
       }
@@ -117,7 +131,9 @@ export default function DosenLayout({ children }) {
       kakiIsi={<Footer pintasan={PINTASAN} kelasIsi="max-w-[1320px] px-5 sm:px-6 lg:px-5" tentang={TENTANG} />}
       lapisan={
         <>
-          <LayananTambahan asisten="dosen" />
+          <LayananTambahan asisten="dosen" onTur={tur.mulai} />
+          {/* Nama tanpa gelar di belakang koma: "Simon Petrus Wenehenubun, S.S., M.M." disapa "Simon Petrus Wenehenubun". */}
+          <TurDosen buka={tur.buka} onTutup={tur.selesai} menu={MENU} nama={(user?.name ?? '').split(',')[0].trim()} />
           <PeralihanTentang alamat={TENTANG} />
           {/* --------------------------- laci layar kecil -------------------------- */}
           {/* Sama dengan laci panel mahasiswa. Profil sudah termasuk menu dosen, jadi tidak ditulis lagi di bawah garis. */}

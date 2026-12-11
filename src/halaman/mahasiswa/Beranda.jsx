@@ -563,7 +563,8 @@ function AspekSaya({ t }) {
   const sisa = semua.length - daftar.length
 
   return (
-    <section className="kartu overflow-hidden">
+    // data-tur: sasaran langkah tur panel mahasiswa (bagian/TurMahasiswa.jsx).
+    <section data-tur="aspek" className="kartu overflow-hidden">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-5 pb-2 pt-4 sm:px-6">
         <h2 className="text-[17px] font-extrabold text-ink">{teks('Aspek penilaian')}</h2>
         <p className="text-[13.5px] text-ink-2">{teks('Pilih salah satu untuk melihat komponen nilainya')}</p>
@@ -765,7 +766,8 @@ export default function Beranda() {
       {/* --------------------------------- ubin -------------------------------- */}
       {/* Dua kolom baru mulai xl: di 1024px menu samping memakan tempatnya, grafik tinggal 160px, dan label sumbunya bertumpuk. */}
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <div className="kartu flex flex-col px-6 py-5 sm:px-7">
+        {/* data-tur: sasaran langkah tur panel mahasiswa (bagian/TurMahasiswa.jsx). */}
+        <div data-tur="nilai-akhir" className="kartu flex flex-col px-6 py-5 sm:px-7">
           <p className="text-[14px] font-semibold text-ink-2">{teks('Nilai akhir')}</p>
 
           {/* Angka dan grade-nya saja (permintaan 26 Okt 2026); status dan dasar hitungnya ada di Transkrip. Sejak

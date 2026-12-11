@@ -34,7 +34,8 @@ export default function LoncengMahasiswa({ t }) {
   if (!jumlah) return null
 
   return (
-    <div className="relative" ref={ref}>
+    // data-tur: sasaran langkah lonceng di tur panel mahasiswa (TurMahasiswa.jsx).
+    <div className="relative" ref={ref} data-tur="lonceng">
       <button
         type="button"
         onClick={() => setBuka((v) => !v)}

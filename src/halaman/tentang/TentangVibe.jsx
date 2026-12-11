@@ -491,13 +491,10 @@ export default function TentangVibe() {
               onClick={kembali}
               className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-5 text-[14.5px] font-bold text-white transition hover:brightness-110"
             >
-              <IconArrowLeft size={18} />
-              {t('Kembali')}
             </button>
           </section>
         </main>
 
-        <Footer kelasIsi="max-w-[1100px] px-5 sm:px-8" />
       </div>
 
       {keAtas ? (

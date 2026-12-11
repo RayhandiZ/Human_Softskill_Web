@@ -473,6 +473,83 @@ export const EN = {
   'Hubungi lewat telepon pada jam kerja': 'Call us during office hours',
   'Surel VIBE': 'VIBE email',
   'Untuk pertanyaan yang butuh lampiran': 'For questions that need an attachment',
+  'Tur panel': 'Panel tour',
+  'Kenali isi panel ini langkah demi langkah': 'Get to know this panel step by step',
+
+  /* Tur panel mahasiswa (src/components/kerangka/TurSorot.jsx dan mahasiswa/bagian/TurMahasiswa.jsx). 'Kembali', 'Nilai
+     akhir', 'Aspek penilaian', 'Nilai yang belum masuk', 'Akun Anda', dan 'Butuh bantuan?' sudah ada di bagian lain kamus
+     ini. */
+  'Selamat datang di VIBE, {nama}!': 'Welcome to VIBE, {nama}!',
+  'Tur singkat ini mengenalkan isi panel mahasiswa: halaman yang tersedia, tempat nilai Anda ditampilkan, dan tempat meminta bantuan. Anda bisa mengulangnya kapan saja dari tombol bantuan di pojok kanan bawah.':
+    'This short tour shows what the student panel holds: the pages available, where your grades appear, and where to get help. You can replay it any time from the help button in the bottom-right corner.',
+  'Mulai tur': 'Start the tour',
+  'Lewati tur': 'Skip the tour',
+  'Tutup tur': 'Close the tour',
+  'Lanjut': 'Next',
+  'Mulai menjelajah': 'Start exploring',
+  'Langkah {n} dari {total}': 'Step {n} of {total}',
+  'Ringkasan nilai Anda: nilai akhir dan grade, perkembangan per semester, aspek yang sudah dinilai, dan status sertifikat. Halaman ini yang pertama terbuka setiap kali Anda masuk.':
+    'A summary of your grades: final score and grade, progress per semester, assessed aspects, and certificate status. This page opens first every time you sign in.',
+  'Nilai setiap aspek beserta komponennya, lengkap dengan panduan kodenya. Transkrip bisa dicetak atau disimpan sebagai PDF, dan dari sini Anda bisa mengajukan koreksi bila ada nilai yang keliru.':
+    'Every aspect’s score with its components, plus a guide to the codes. The transcript can be printed or saved as a PDF, and this is where you can request a correction if a grade looks wrong.',
+  'Perjalanan Anda dari semester ke semester. Pilih satu semester untuk melihat kegiatan, aspek, dan nilainya.':
+    'Your journey from semester to semester. Choose a semester to see its activities, aspects, and scores.',
+  'Catatan setiap nilai yang sudah masuk: komponen apa, dari jalur mana, siapa yang menetapkannya, dan kapan. Bisa dicari dan disaring.':
+    'A record of every grade that has come in: which component, through which channel, who set it, and when. You can search and filter it.',
+  'Syarat sertifikat dan izin cetaknya. Begitu semua syarat terpenuhi, minta akses cetak di sini; setelah disetujui, sertifikat Anda bisa dicetak dari halaman ini.':
+    'Certificate requirements and print permission. Once every requirement is met, request print access here; after it is approved, you can print your certificate from this page.',
+  'Arti nama VIBE dan makna di balik logonya.': 'What the name VIBE stands for and the meaning behind its logo.',
+  'ringkasan nilai': 'grade summary',
+  'nilai lengkap, cetak, dan koreksi': 'full grades, printing, and corrections',
+  'kegiatan dan nilai per semester': 'activities and scores per semester',
+  'catatan setiap nilai': 'a record of every grade',
+  'syarat dan cetak sertifikat': 'certificate requirements and printing',
+  'makna nama dan logo': 'meaning of the name and logo',
+  'Menu halaman': 'Page menu',
+  'Semua halaman panel mahasiswa ada di menu ini:': 'Every page of the student panel is in this menu:',
+  'Nilai akhir dan grade Anda saat ini. Begitu nilai mulai masuk, grafik di kartu ini menunjukkan perkembangannya dari semester ke semester.':
+    'Your current final score and grade. Once grades start coming in, the chart on this card shows how they develop from semester to semester.',
+  'Semua aspek yang dinilai beserta statusnya. Pilih satu aspek untuk melihat komponen nilainya, atau saring daftarnya dengan tab di atasnya.':
+    'Every assessed aspect and its status. Choose an aspect to see its score components, or filter the list with the tabs above it.',
+  'Lonceng ini muncul selama masih ada komponen yang belum dinilai. Buka untuk melihat daftarnya.':
+    'This bell appears while some components have not been graded yet. Open it to see the list.',
+  'Bahasa, tema, dan aksesibilitas': 'Language, theme, and accessibility',
+  'Ganti bahasa Indonesia atau Inggris, pilih mode terang atau gelap, dan buka menu aksesibilitas untuk memperbesar tulisan, mengatur kontras, atau menyalakan alat bantu baca.':
+    'Switch between Indonesian and English, choose light or dark mode, and open the accessibility menu to enlarge text, adjust contrast, or turn on reading aids.',
+  'Tema dan aksesibilitas': 'Theme and accessibility',
+  'Pilih mode terang atau gelap, dan buka menu aksesibilitas untuk memperbesar tulisan, mengatur kontras, atau menyalakan alat bantu baca. Pemilih bahasa ada di menu halaman.':
+    'Choose light or dark mode, and open the accessibility menu to enlarge text, adjust contrast, or turn on reading aids. The language picker is in the page menu.',
+  'Buka Profil untuk melengkapi kontak dan foto Anda, baca Tentang VIBE, ulangi tur ini, atau keluar dari VIBE.':
+    'Open Profile to complete your contact details and photo, read About VIBE, replay this tour, or sign out of VIBE.',
+  'Tanya Asisten VIBE soal VIBE dan nilai Anda, atau hubungi petugas lewat WhatsApp, telepon, dan surel. Tur ini juga bisa diulang dari sini.':
+    'Ask the VIBE Assistant about VIBE and your grades, or contact staff by WhatsApp, phone, or email. You can also replay this tour from here.',
+
+  /* Tur panel dosen (src/halaman/dosen/bagian/TurDosen.jsx). Sambutan, Tentang VIBE, Menu halaman, Kelas Anda,
+     Kelengkapan per tugas, Nilai mahasiswa, tampilan, dan Akun Anda memakai kalimat tur mahasiswa atau kalimat yang sudah
+     ada di bagian lain kamus ini. */
+  'Tur singkat ini mengenalkan isi panel dosen: halaman yang tersedia, cara nilai kelas Anda masuk dan dipantau, dan tempat meminta bantuan. Anda bisa mengulangnya kapan saja dari tombol bantuan di pojok kanan bawah.':
+    'This short tour shows what the lecturer panel holds: the pages available, how your class scores come in and are monitored, and where to get help. You can replay it any time from the help button in the bottom-right corner.',
+  'Kelas yang Anda ampu, ditetapkan Super Admin. Mahasiswa di Beranda dan di templat Unggah Nilai berasal dari kelas ini; bila keliru, hubungi Super Admin.':
+    'The class you teach, set by the Super Admin. The students on Home and in the Upload Scores template come from this class; if it is wrong, contact the Super Admin.',
+  'Pantau nilai kelas Anda: berapa nilai yang sudah masuk, rata-rata kelas, kelengkapan tiap tugas, dan nilai setiap mahasiswa. Halaman ini yang pertama terbuka setiap kali Anda masuk.':
+    'Monitor your class scores: how many scores are in, the class average, completeness per task, and each student’s scores. This page opens first every time you sign in.',
+  'Unduh templat Excel kelas Anda, isi nilainya, lalu unggah. Berkasnya diperiksa dulu, dan setelah Anda simpan, nilainya langsung tampil di transkrip mahasiswa.':
+    'Download your class’s Excel template, fill in the scores, then upload it. The file is checked first, and once you save, the scores appear on the students’ transcripts right away.',
+  'Lengkapi kontak dan foto profil Anda, dan lihat penugasan mengajar yang tercatat untuk akun ini.':
+    'Complete your contact details and profile photo, and see the teaching assignment recorded for this account.',
+  'pantau nilai kelas': 'monitor class scores',
+  'unggah rekap Excel': 'upload the Excel sheet',
+  'kontak, foto, dan penugasan': 'contact, photo, and assignment',
+  'Semua halaman panel dosen ada di menu ini:': 'Every page of the lecturer panel is in this menu:',
+  'Ringkasan kelas': 'Class summary',
+  'Nilai yang sudah masuk dari seluruh nilai yang ditunggu, jumlah mahasiswa, rata-rata kelas, dan mahasiswa yang rata-ratanya di bawah {n} sehingga perlu perhatian.':
+    'Scores in out of all scores expected, the number of students, the class average, and students averaging below {n} who need attention.',
+  'Untuk tiap tugas: berapa mahasiswa yang nilainya sudah masuk, dan rata-ratanya. Bilah yang belum penuh menandai nilai yang masih ditunggu.':
+    'For each task: how many students have a score in, and the average. A bar that is not full marks scores still to come.',
+  'Cari mahasiswa dengan nama atau NIM, lalu buka Rincian untuk melihat nilainya per tugas.':
+    'Search for a student by name or student ID, then open Details to see their score per task.',
+  'Tanya Asisten VIBE soal VIBE dan nilai kelas Anda, atau hubungi petugas lewat WhatsApp, telepon, dan surel. Tur ini juga bisa diulang dari sini.':
+    'Ask the VIBE Assistant about VIBE and your class scores, or contact staff by WhatsApp, phone, or email. You can also replay this tour from here.',
 
   /* Asisten VIBE di tombol bantuan (src/components/kerangka/AsistenVibe.jsx). Galatnya datang dari src/server/asisten.js. */
   // Halaman khusus Tentang VIBE (src/halaman/tentang/TentangVibe.jsx).

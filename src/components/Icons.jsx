@@ -354,6 +354,14 @@ export const IconInfo = (p) => (
   </Svg>
 )
 
+/* Tanda tanya dalam lingkaran, sepasang dengan IconInfo; dipakai butir Tur panel di menu akun. */
+export const IconTanya = (p) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="8.4" />
+    <path d="M9.6 9.5a2.5 2.5 0 0 1 4.86.83c0 1.67-2.46 2.2-2.46 3.67M12 16.6h.01" />
+  </Svg>
+)
+
 export const IconFilter = (p) => (
   <Svg {...p}>
     <path d="M4.2 5.6h15.6l-6 7v5.4l-3.6 1.8v-7.2z" />

@@ -1324,6 +1324,204 @@ body {
   }
 }
 
+/* -------------------------------- tur sorot -------------------------------- */
+/* Tur pengenalan panel mahasiswa (src/components/kerangka/TurSorot.jsx, langkahnya di mahasiswa/bagian/TurMahasiswa.jsx).
+   Lubangnya kotak bening seukuran bagian yang disorot; bayangan 200vmax di sekelilingnya menjadi lapisan redup, cincin
+   toska dan pendarnya menandai tepinya. Letak dan ukuran lubang serta letak kartu ditulis TurSorot.jsx setiap bingkai,
+   jadi di sini hanya rupa dan gerak pendeknya. Lihat README.md › Tur panel mahasiswa. */
+.tur-sorot {
+  --tur-redup: rgb(4 16 38 / 0.62);
+  --tur-cincin: var(--accent);
+  --tur-pendar: rgb(94 234 212 / 0.3);
+  /* backwards, bukan both: sesudah selesai, opacity harus bebas memudar lagi saat tur ditutup. */
+  animation: tur-masuk 0.3s ease backwards;
+}
+.dark .tur-sorot {
+  --tur-redup: rgb(0 4 12 / 0.72);
+}
+.tur-sorot[data-keluar] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+@keyframes tur-masuk {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Cahaya toska lembut di belakang kartu sambutan; memudar begitu sorotan pindah ke bagian pertama. */
+.tur-sorot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 48%, rgb(94 234 212 / 0.16), transparent 42%);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.tur-sorot[data-sambutan]::before {
+  opacity: 1;
+}
+
+.tur-lubang {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 2px var(--tur-cincin),
+    0 0 28px 6px var(--tur-pendar),
+    0 0 0 200vmax var(--tur-redup);
+}
+/* Lubang selebar titik (kartu sambutan di tengah): hanya lapisan redupnya, tanpa cincin. */
+.tur-lubang[data-titik='ya'] {
+  box-shadow: 0 0 0 200vmax var(--tur-redup);
+}
+/* Denyut: cincin yang melebar dan memudar, selama bagiannya sedang dijelaskan. */
+.tur-lubang::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  opacity: 0;
+}
+.tur-lubang[data-tenang='ya']:not([data-titik='ya'])::after {
+  animation: tur-denyut 2.4s cubic-bezier(0.22, 0.68, 0.35, 1) 0.2s infinite;
+}
+@keyframes tur-denyut {
+  0% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgb(94 234 212 / 0.6);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    box-shadow: 0 0 0 16px rgb(94 234 212 / 0);
+  }
+}
+
+/* Kartu keterangan: tersembunyi selama lubang meluncur dan halaman digulir, lalu meletup dari arah bagiannya. Tetap bisa
+   difokus selama tersembunyi (opacity, bukan visibility), jadi fokus papan ketik tidak hilang di antara langkah. */
+.tur-kartu {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2;
+}
+.tur-kartu[data-tampil='tidak'] {
+  opacity: 0;
+  transform: scale(0.94);
+  pointer-events: none;
+}
+.tur-kartu[data-tampil='ya'] {
+  transition:
+    opacity 0.2s ease,
+    transform 0.38s cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+.tur-kartu[data-sisi='kanan'] {
+  transform-origin: left center;
+}
+.tur-kartu[data-sisi='kiri'] {
+  transform-origin: right center;
+}
+.tur-kartu[data-sisi='bawah'] {
+  transform-origin: top center;
+}
+.tur-kartu[data-sisi='atas'] {
+  transform-origin: bottom center;
+}
+/* Kartu yang dipendekkan karena layar pendek menggulir isinya sendiri. Di HP 390x844 kekurangannya hanya beberapa
+   piksel, jadi bilah gulirnya dibuat tipis supaya tidak tampak seperti kotak abu-abu tebal di Firefox.
+   overscroll-behavior menahan guliran sentuh di kartu supaya tidak merambat ke halaman saat isinya habis. */
+.tur-kartu-isi {
+  position: relative;
+  z-index: 0;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+
+/* Panah: persegi yang diputar 45 derajat, separuhnya menutup garis tepi kartu supaya sambungannya mulus. Garis tepinya
+   hanya di dua sisi yang mengarah ke bagian yang disorot. */
+.tur-panah {
+  position: absolute;
+  z-index: 1;
+  display: none;
+  width: 14px;
+  height: 14px;
+  border: 0 solid var(--border);
+  background: var(--surface);
+  transform: rotate(45deg);
+}
+.tur-kartu:is([data-sisi='kanan'], [data-sisi='kiri'], [data-sisi='bawah'], [data-sisi='atas']) .tur-panah {
+  display: block;
+}
+.tur-kartu[data-sisi='kanan'] .tur-panah {
+  border-left-width: 1px;
+  border-bottom-width: 1px;
+}
+.tur-kartu[data-sisi='kiri'] .tur-panah {
+  border-top-width: 1px;
+  border-right-width: 1px;
+}
+.tur-kartu[data-sisi='bawah'] .tur-panah {
+  border-top-width: 1px;
+  border-left-width: 1px;
+}
+.tur-kartu[data-sisi='atas'] .tur-panah {
+  border-bottom-width: 1px;
+  border-right-width: 1px;
+}
+
+.tur-kemajuan {
+  transition: width 0.5s cubic-bezier(0.22, 0.68, 0.35, 1);
+}
+/* Logo di kartu sambutan meletup sedikit sesudah kartunya. */
+.tur-logo {
+  animation: tur-logo 0.6s cubic-bezier(0.22, 1.3, 0.36, 1) 0.15s backwards;
+}
+@keyframes tur-logo {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tur-sorot,
+  .tur-logo,
+  .tur-lubang::after {
+    animation: none !important;
+  }
+  .tur-sorot[data-keluar],
+  .tur-sorot::before,
+  .tur-kartu[data-tampil='ya'],
+  .tur-kemajuan {
+    transition: none;
+  }
+}
+/* Ketiga mode kontras (kontras tinggi juga, di samping filter <html>-nya): lapisan lebih pekat dan tanpa pendar, supaya
+   bagian yang disorot paling menonjol. */
+.akar-a11y:is(.a11y-kontras-gelap, .a11y-kontras-terang, .a11y-kontras-tinggi) .tur-sorot {
+  --tur-redup: rgb(0 0 0 / 0.8);
+  --tur-pendar: transparent;
+}
+.akar-a11y:is(.a11y-kontras-gelap, .a11y-kontras-terang, .a11y-kontras-tinggi) .tur-sorot::before {
+  display: none;
+}
+/* Warna paksa (Kontras Tinggi Windows) membuang box-shadow, jadi lapisan redup dan cincinnya hilang; bagian yang disorot
+   ditandai garis luar warna sistem. */
+@media (forced-colors: active) {
+  .tur-lubang:not([data-titik='ya']) {
+    outline: 3px solid Highlight;
+    outline-offset: 0;
+  }
+}
+
 /* ------------------------- pembuka dan halaman Tentang VIBE ------------------------- */
 /* Pembuka (src/halaman/tentang/bagian/PeralihanTentang.jsx): tirai penuh layar saat tautan Tentang VIBE diklik. Halaman
    khususnya (src/halaman/tentang/TentangVibe.jsx) dibuka dengan bagian atas yang tersusun sama persis (kelas vibe-*), jadi

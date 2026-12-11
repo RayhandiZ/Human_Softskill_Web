@@ -746,6 +746,28 @@ tampilan; menu dan hak akses tetap ditentukan `DosenLayout`, `AdminLayout`, dan 
 - *Ajukan koreksi nilai* adalah satu-satunya aksi tulis mahasiswa (R8); pengajuannya tidak mengubah nilai.
 - Menyimpan nilai di panel mana pun langsung menghitung ulang semua halaman yang memakai `useStore()`.
 
+#### Tur panel mahasiswa
+
+Tur pengenalan yang menyorot bagian panel satu per satu, dengan kartu keterangan di sisi yang lapang. Panel dosen memakai
+mesin dan aturan yang sama (lihat Tur panel dosen).
+
+- **Muncul sendiri sekali per akun** (`useTurPanel()` di `src/lib/tur.js`) saat Beranda pertama kali terbuka sesudah masuk,
+  0,8 detik sesudah halamannya tampil, dan hanya bila tab terlihat serta tidak ada laci atau dialog yang terbuka. *Tur panel*
+  di tombol bantuan dan di menu akun (ikon tanda tanya, `IconTanya`) mengulangnya dari halaman mana pun (Beranda dibuka dulu).
+- **Ingatan per peramban:** akun yang sudah menyelesaikan atau melewati tur dicatat di `localStorage` (`sk5c.tur`, kunci dari
+  `kunciSesi()`, paling banyak 50 akun; `src/lib/tur.js`). Di peramban lain tur muncul sekali lagi.
+- **Langkah** disusun `mahasiswa/bagian/TurMahasiswa.jsx`: sambutan, tiap halaman di menu samping (tombol menu bila menu samping
+  tersembunyi), kartu nilai akhir, aspek penilaian, lonceng (hanya bila ada nilai yang belum masuk), tampilan, akun, lalu
+  tombol bantuan. Sasarannya ditandai `data-tur`; langkah yang sasarannya tidak terlihat di layar itu dilewati.
+- **Mesin sorotan** `components/kerangka/TurSorot.jsx`: lubang di lapisan redup (`box-shadow`) yang meluncur 480 ms antarbagian;
+  bagian di luar layar digulir masuk dulu dengan memperhitungkan `scroll-padding-top`. Kartu mencoba kanan, bawah, atas, lalu
+  kiri (di bawah 640px hanya bawah dan atas). Bila tidak muat, kartu dipendekkan dan isinya bergulir dengan tombol tetap
+  terlihat. Bagian yang terlalu tinggi disorot dari atasnya, dan kartu menutup sisanya.
+- **Aksesibilitas:** dialog `aria-modal` berjudul, fokus terkurung di kartu, panah kiri/kanan berpindah langkah, Escape menutup,
+  dan tiap langkah diumumkan (`aria-live`). Kurangi gerak dan *Hentikan animasi* mematikan geraknya, bukan turnya. Mode kontras
+  memakai redup lebih pekat tanpa pendar. Tur tidak ikut tercetak.
+- **Uji:** `ujiTurMahasiswa` di `scripts/smoke.jsx`, dengan tiruan tata letak karena jsdom tidak menghitung ukuran.
+
 ### Panel Dosen
 
 Penggunanya dosen yang datang sesekali, banyak yang berusia 40 tahun ke atas. Kebutuhan seperti tulisan lebih besar dipenuhi
@@ -775,6 +797,19 @@ Akun dosen berisi prodi, sumber (MK atau PDP), semester, angkatan yang diampu (`
 
 Aturannya satu fungsi di server, `diKelasDosen()` (`src/server/muat.js`), dengan padanan layar `mahasiswaKelas()` di
 `src/lib/data.js`. Kelas diatur Super Admin di Akses Pengguna (`POST /api/akses/kelas`).
+
+#### Tur panel dosen
+
+Sama dengan Tur panel mahasiswa: mesin `TurSorot.jsx`, kapan munculnya diatur `useTurPanel()` di `src/lib/tur.js`, dan akun
+yang sudah selesai dicatat di `sk5c.tur` dengan kunci `nip:<NIP>`. Langkahnya disusun `dosen/bagian/TurDosen.jsx`:
+
+- sambutan dengan nama dosen tanpa gelar di belakang koma;
+- Kelas Anda: kotak di menu samping, atau baris kelas di atas isi halaman bila menu samping tidak tampil;
+- tiap halaman di menu samping (tombol menu bila menu samping tersembunyi);
+- ringkasan kelas, kelengkapan per tugas, dan nilai mahasiswa (hanya bila kelasnya sudah punya mahasiswa);
+- tampilan, akun, dan tombol bantuan.
+
+Sasarannya ditandai `data-tur` di `DosenLayout.jsx` dan `dosen/Beranda.jsx`. Uji: `ujiTurDosen` di `scripts/smoke.jsx`.
 
 #### Kaca
 
@@ -1059,6 +1094,8 @@ diterjemahkan.
 - `.animate-halaman` memakai `animation-fill-mode: backwards`, **bukan** `both`: dengan `both`, setiap elemen `fixed` di
   halaman ikut mengacu ke pembungkus itu, bukan ke layar.
 - Sorotan menu samping (`.menu-sorot`) digambar tiap butir sendiri dan tidak meluncur antarbutir.
+- Lubang sorotan tur panel mahasiswa meluncur antarbagian, dan kartunya muncul sesudah lubang berhenti. Dengan kurangi gerak atau
+  *Hentikan animasi* ia berpindah seketika (lihat *Tur panel mahasiswa*).
 - Semester di Peta Perjalanan membuka lewat `Lipat.jsx` (baris grid `0fr` ke `1fr`); selama menutup, isinya `inert`.
 - Panji logo halaman masuk (`PanjiPdp.jsx`) berayun sekali saat halaman dibuka. Hanya `transform` dan `opacity` yang
   dianimasikan.

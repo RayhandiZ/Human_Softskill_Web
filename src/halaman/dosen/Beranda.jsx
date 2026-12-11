@@ -76,7 +76,8 @@ export default function Beranda() {
         </Link>
       </header>
 
-      <div className="grid gap-4 lg:grid-cols-12">
+      {/* data-tur: sasaran langkah tur panel dosen (bagian/TurDosen.jsx), juga dua kartu di bawahnya. */}
+      <div data-tur="ringkasan" className="grid gap-4 lg:grid-cols-12">
         {/* Titik fokus halaman: seberapa lengkap nilai kelas ini. */}
         <KartuAngka
           ikon={IconList}
@@ -113,7 +114,7 @@ export default function Beranda() {
         </div>
       </div>
 
-      <Card className="overflow-hidden">
+      <Card data-tur="per-tugas" className="overflow-hidden">
         <CardHeader
           icon={IconList}
           title={t('Kelengkapan per tugas')}
@@ -187,7 +188,7 @@ function NilaiMahasiswa({ perMahasiswa, jumlahTugas }) {
   const tampil = tersaring.slice((hal - 1) * PER_HALAMAN, hal * PER_HALAMAN)
 
   return (
-    <Card className="overflow-hidden">
+    <Card data-tur="nilai-mahasiswa" className="overflow-hidden">
       <CardHeader
         icon={IconUsers}
         title={t('Nilai mahasiswa')}

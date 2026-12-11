@@ -3687,6 +3687,305 @@ export async function ujiLayanan(rute = '/mahasiswa') {
 }
 
 /* --------------------------------------------------------------------------
+   Tur panel mahasiswa (mahasiswa/bagian/TurMahasiswa.jsx, kerangka/TurSorot.jsx).
+
+   jsdom tidak menata letak: getClientRects() selalu kosong, jadi di uji lain tur tidak pernah mulai sendiri
+   (halamanSiap() menunggu <main> tergambar). Di sini tata letaknya ditiru: kelas tampil-sembunyi Tailwind dibaca
+   menurut lebar layar, dan setiap unsur yang tampil diberi kotak 200 × 48 px. Gerak dikurangi lewat
+   prefers-reduced-motion supaya lubang langsung tiba. Luncuran, letak kartu, dan rupanya diperiksa di peramban.
+   -------------------------------------------------------------------------- */
+const LAYAR_TAILWIND = [['sm', 640], ['md', 768], ['lg', 1024], ['xl', 1280]]
+const TAMPILAN_TAILWIND = ['block', 'inline-block', 'inline', 'flex', 'inline-flex', 'grid', 'inline-grid', 'table', 'contents']
+
+/** Memasang tiruan tata letak selebar `lebar` px; mengembalikan fungsi pemulihnya. */
+function tiruTataLetak(lebar) {
+  const proto = window.Element.prototype
+  const asli = {
+    rects: proto.getClientRects,
+    kotak: proto.getBoundingClientRect,
+    lebar: Object.getOwnPropertyDescriptor(window, 'innerWidth'),
+    media: window.matchMedia,
+  }
+  const tampakSendiri = (n) => {
+    if (n.hasAttribute('hidden')) return false
+    const k = n.classList
+    let tampak = !k.contains('hidden')
+    for (const [awalan, mulai] of LAYAR_TAILWIND) {
+      if (lebar < mulai) break
+      if (k.contains(awalan + ':hidden')) tampak = false
+      else if (TAMPILAN_TAILWIND.some((d) => k.contains(awalan + ':' + d))) tampak = true
+    }
+    return tampak
+  }
+  const tampak = (el) => {
+    // Mulai 1024px kedua tombol menu di bilah atas disembunyikan CSS (index.css) selama menu samping tampil.
+    if (lebar >= 1024 && el.closest('.kepala-merek button')) return false
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) if (!tampakSendiri(n)) return false
+    return true
+  }
+  proto.getBoundingClientRect = function () {
+    const r = tampak(this) ? { left: 24, top: 80, width: 200, height: 48 } : { left: 0, top: 0, width: 0, height: 0 }
+    return { ...r, x: r.left, y: r.top, right: r.left + r.width, bottom: r.top + r.height }
+  }
+  proto.getClientRects = function () {
+    return tampak(this) ? [this.getBoundingClientRect()] : []
+  }
+  Object.defineProperty(window, 'innerWidth', { value: lebar, configurable: true, writable: true })
+  window.matchMedia = (q) => ({ ...asli.media(q), matches: q.includes('prefers-reduced-motion: reduce') })
+  return () => {
+    proto.getClientRects = asli.rects
+    proto.getBoundingClientRect = asli.kotak
+    if (asli.lebar) Object.defineProperty(window, 'innerWidth', asli.lebar)
+    else delete window.innerWidth
+    window.matchMedia = asli.media
+  }
+}
+
+/* Pembantu uji tur, dipakai ujiTurMahasiswa dan ujiTurDosen. */
+const tungguTur = (ms) => act(async () => { await new Promise((r) => setTimeout(r, ms)) })
+const tombolBerteks = (akar, pola) => [...(akar?.querySelectorAll('button') ?? [])].find((b) => pola.test(b.textContent))
+const catatanTur = () => {
+  try {
+    return JSON.parse(localStorage.getItem('sk5c.tur') ?? 'null')
+  } catch {
+    return 'rusak'
+  }
+}
+const lupakanTur = () => {
+  try {
+    localStorage.removeItem('sk5c.tur')
+  } catch {
+    /* diabaikan */
+  }
+}
+/* Menekan → sampai langkah terakhir; tiap langkah dicatat judul, nomor, tombol Kembali, dan tombol utamanya. */
+const jelajahiTur = async (kartu) => {
+  const daftar = []
+  for (let i = 0; i < 20 && kartu(); i++) {
+    const k = kartu()
+    const [, n, dari] = k.textContent.match(/Langkah (\d+) dari (\d+)/) ?? []
+    daftar.push({
+      judul: k.querySelector('h2')?.textContent ?? null,
+      n: Number(n),
+      dari: Number(dari),
+      kembali: Boolean(tombolBerteks(k, /Kembali/)),
+      utama: k.querySelector('.btn-primary')?.textContent ?? '',
+      butir: k.querySelectorAll('li').length,
+      tampil: k.dataset.tampil,
+    })
+    if (/Mulai menjelajah/.test(daftar[daftar.length - 1].utama)) break
+    await tekan(document.activeElement ?? document.body, 'ArrowRight')
+    await tungguTur(120)
+  }
+  return daftar
+}
+
+export async function ujiTurMahasiswa() {
+  const hasil = {}
+  const tunggu = tungguTur
+  const tercatat = catatanTur
+  const lupakan = lupakanTur
+  const jelajahi = jelajahiTur
+
+  /* ------------------------- layar lebar, menu samping tampil ------------------------- */
+  lupakan()
+  let pulihkan = tiruTataLetak(1280)
+  try {
+    let { el, lepas } = await pasang('/mahasiswa')
+    const tur = () => el.querySelector('.tur-sorot')
+    const kartu = () => tur()?.querySelector('[role="dialog"]') ?? null
+    const judul = () => kartu()?.querySelector('h2')?.textContent ?? null
+
+    hasil.tidakLangsung = !tur()
+    await tunggu(900)
+    const k = kartu()
+    hasil.munculSendiri = Boolean(k)
+    hasil.sambutan = judul()
+    hasil.dialogModal =
+      k?.getAttribute('aria-modal') === 'true' &&
+      document.getElementById(k.getAttribute('aria-labelledby') ?? '')?.textContent === judul() &&
+      Boolean(document.getElementById(k.getAttribute('aria-describedby') ?? '')?.textContent)
+    hasil.takTercetak = Boolean(tur()?.className.split(' ').includes('print:hidden'))
+    await tunggu(120)
+    hasil.kartuTampil = k?.dataset.tampil === 'ya'
+    hasil.fokusDiMulai = Boolean(k) && document.activeElement === tombolBerteks(k, /Mulai tur/)
+    hasil.adaLewati = Boolean(tombolBerteks(k, /Lewati tur/))
+    hasil.adaLonceng = Boolean(el.querySelector('[data-tur="lonceng"]'))
+
+    await klik(tombolBerteks(kartu(), /Mulai tur/))
+    await tunggu(120)
+    const pertama = judul()
+    await tekan(document.activeElement ?? document.body, 'ArrowRight')
+    await tunggu(120)
+    const kedua = judul()
+    await tekan(document.activeElement ?? document.body, 'ArrowLeft')
+    await tunggu(120)
+    hasil.panahKiriKembali = Boolean(pertama) && kedua !== pertama && judul() === pertama
+
+    hasil.urutan = await jelajahi(kartu)
+    await klik(tombolBerteks(kartu(), /Mulai menjelajah/))
+    await tunggu(60)
+    hasil.selesaiMenutup = !tur()
+    hasil.tercatatSelesai = tercatat()
+
+    lepas()
+    ;({ el, lepas } = await pasang('/mahasiswa'))
+    await tunggu(900)
+    hasil.sekaliSaja = !tur()
+
+    // Diulang dari tombol bantuan: panel bantuan menutup, tur langsung mulai karena sudah di Beranda.
+    await klik(el.querySelector('button[aria-controls="panel-layanan"]'))
+    const tombolTur = tombolBerteks(el.querySelector('#panel-layanan'), /Tur panel/)
+    hasil.adaTombolTur = Boolean(tombolTur)
+    await klik(tombolTur)
+    await tunggu(120)
+    hasil.ulangDariBantuan = judul()
+    hasil.panelBantuanTertutup = !el.querySelector('#panel-layanan')
+    await tekan(document.activeElement ?? document.body, 'Escape')
+    await tunggu(60)
+    hasil.escMenutup = !tur()
+
+    // Diulang dari menu akun: butir Tur panel berikon tanda tanya menutup menunya dan memulai tur dari sambutan.
+    const tombolAkun = el.querySelector('button[aria-label="Menu akun"]')
+    await klik(tombolAkun)
+    const turAkun = tombolBerteks(tombolAkun.parentElement, /Tur panel/)
+    hasil.adaTurDiMenuAkun = Boolean(turAkun)
+    await klik(turAkun)
+    await tunggu(120)
+    hasil.ulangDariMenuAkun = judul()
+    hasil.menuAkunTertutup = !tombolBerteks(tombolAkun.parentElement, /Keluar/)
+    await tekan(document.activeElement ?? document.body, 'Escape')
+    await tunggu(300)
+    hasil.fokusKembaliKeMenuAkun = !tur() && document.activeElement === tombolAkun
+    lepas()
+
+    // Dari halaman lain: Beranda dibuka dulu, tur tidak mulai di halaman itu.
+    ;({ el, lepas } = await pasang('/mahasiswa/transkrip'))
+    await klik(el.querySelector('button[aria-controls="panel-layanan"]'))
+    await klik(tombolBerteks(el.querySelector('#panel-layanan'), /Tur panel/))
+    await tunggu(500)
+    hasil.ulangPindahKeBeranda = rekamNavigasi.some((n) => n.cara === 'push' && n.ke === '/mahasiswa')
+    hasil.takMulaiDiHalamanLain = !tur()
+    lepas()
+  } finally {
+    pulihkan()
+  }
+
+  /* ------------------------------ HP: menu lewat tombol garis tiga ------------------------------ */
+  lupakan()
+  pulihkan = tiruTataLetak(390)
+  try {
+    const { el, lepas } = await pasang('/mahasiswa')
+    const kartu = () => el.querySelector('.tur-sorot [role="dialog"]')
+    await tunggu(900)
+    hasil.hpMuncul = Boolean(kartu())
+    await klik(tombolBerteks(kartu(), /Mulai tur/))
+    await tunggu(120)
+    hasil.hpUrutan = await jelajahi(kartu)
+    await tekan(document.activeElement ?? document.body, 'Escape')
+    await tunggu(60)
+    hasil.hpEscMenutup = !kartu()
+    hasil.hpTercatatLewati = tercatat()
+    lepas()
+  } finally {
+    pulihkan()
+    lupakan()
+  }
+  return hasil
+}
+
+/* Tur panel dosen (dosen/bagian/TurDosen.jsx): mesin dan pemicunya sama dengan tur mahasiswa, jadi yang diuji di sini
+   langkah-langkah dosen, kunci akunnya (NIP), dan kedua jalan untuk mengulangnya. Dijalankan dengan sesi dosen. */
+export async function ujiTurDosen() {
+  const hasil = {}
+  const tur = () => document.querySelector('.tur-sorot')
+  const kartu = () => tur()?.querySelector('[role="dialog"]') ?? null
+  const judul = () => kartu()?.querySelector('h2')?.textContent ?? null
+
+  /* ------------------------- layar lebar, menu samping tampil ------------------------- */
+  lupakanTur()
+  let pulihkan = tiruTataLetak(1280)
+  try {
+    let { el, lepas } = await pasang('/dosen')
+    hasil.tidakLangsung = !tur()
+    await tungguTur(900)
+    hasil.munculSendiri = Boolean(kartu())
+    hasil.sambutan = judul()
+    hasil.adaNilaiMahasiswa = Boolean(el.querySelector('[data-tur="nilai-mahasiswa"]'))
+    await klik(tombolBerteks(kartu(), /Mulai tur/))
+    await tungguTur(120)
+    hasil.urutan = await jelajahiTur(kartu)
+    await klik(tombolBerteks(kartu(), /Mulai menjelajah/))
+    await tungguTur(60)
+    hasil.selesaiMenutup = !tur()
+    hasil.tercatatSelesai = catatanTur()
+    lepas()
+
+    ;({ el, lepas } = await pasang('/dosen'))
+    await tungguTur(900)
+    hasil.sekaliSaja = !tur()
+
+    // Diulang dari menu akun.
+    const tombolAkun = el.querySelector('button[aria-label="Menu akun"]')
+    await klik(tombolAkun)
+    const turAkun = tombolBerteks(tombolAkun.parentElement, /Tur panel/)
+    hasil.adaTurDiMenuAkun = Boolean(turAkun)
+    await klik(turAkun)
+    await tungguTur(120)
+    hasil.ulangDariMenuAkun = judul()
+    await tekan(document.activeElement ?? document.body, 'Escape')
+    await tungguTur(300)
+    hasil.escMenutup = !tur()
+    hasil.fokusKembaliKeMenuAkun = document.activeElement === tombolAkun
+
+    // Diulang dari tombol bantuan.
+    await klik(el.querySelector('button[aria-controls="panel-layanan"]'))
+    const tombolTur = tombolBerteks(el.querySelector('#panel-layanan'), /Tur panel/)
+    hasil.adaTombolTur = Boolean(tombolTur)
+    await klik(tombolTur)
+    await tungguTur(120)
+    hasil.ulangDariBantuan = judul()
+    hasil.panelBantuanTertutup = !el.querySelector('#panel-layanan')
+    await tekan(document.activeElement ?? document.body, 'Escape')
+    await tungguTur(60)
+    lepas()
+
+    // Dari Unggah Nilai: Beranda dibuka dulu, tur tidak mulai di halaman itu.
+    rekamNavigasi.length = 0
+    ;({ el, lepas } = await pasang('/dosen/nilai'))
+    await klik(el.querySelector('button[aria-controls="panel-layanan"]'))
+    await klik(tombolBerteks(el.querySelector('#panel-layanan'), /Tur panel/))
+    await tungguTur(500)
+    hasil.ulangPindahKeBeranda = rekamNavigasi.some((n) => n.cara === 'push' && n.ke === '/dosen')
+    hasil.takMulaiDiHalamanLain = !tur()
+    lepas()
+  } finally {
+    pulihkan()
+  }
+
+  /* ------------------------------ HP: menu lewat tombol garis tiga ------------------------------ */
+  lupakanTur()
+  pulihkan = tiruTataLetak(390)
+  try {
+    const { lepas } = await pasang('/dosen')
+    await tungguTur(900)
+    hasil.hpMuncul = Boolean(kartu())
+    await klik(tombolBerteks(kartu(), /Mulai tur/))
+    await tungguTur(120)
+    hasil.hpUrutan = await jelajahiTur(kartu)
+    await tekan(document.activeElement ?? document.body, 'Escape')
+    await tungguTur(60)
+    hasil.hpEscMenutup = !kartu()
+    hasil.hpTercatatLewati = catatanTur()
+    lepas()
+  } finally {
+    pulihkan()
+    lupakanTur()
+  }
+  return hasil
+}
+
+/* --------------------------------------------------------------------------
    Menyeret lensa pemilih bahasa (GlassSegmented dari @zakisheriff/liquid-glass).
 
    Yang diuji di sini perilakunya, bukan rupanya: lensa boleh ditahan lalu
