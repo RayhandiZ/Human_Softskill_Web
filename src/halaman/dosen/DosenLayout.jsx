@@ -128,7 +128,7 @@ export default function DosenLayout({ children }) {
       // Tentang VIBE adalah halaman khusus tanpa bingkai panel, dibuka lewat pembukanya (README.md › Gerak).
       polos={jalur === TENTANG}
       // Seperti panel mahasiswa: menempel di dasar kolom isi, dan isinya segaris dengan <main> KerangkaKerja.
-      kakiIsi={<Footer pintasan={PINTASAN} kelasIsi="max-w-[1320px] px-5 sm:px-6 lg:px-5" tentang={TENTANG} />}
+      kakiIsi={<Footer pintasan={PINTASAN} kelasIsi="tepi-isi px-5 sm:px-6" tentang={TENTANG} />}
       lapisan={
         <>
           <LayananTambahan asisten="dosen" onTur={tur.mulai} />

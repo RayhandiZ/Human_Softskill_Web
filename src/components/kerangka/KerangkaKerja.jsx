@@ -5,7 +5,6 @@ import MenuSamping from './MenuSamping'
 import { PemanduBaca, useAkarAksesibilitas } from './MenuAksesibilitas'
 import { useAksesibilitas } from '../../lib/aksesibilitas'
 import { useTeks } from '../../lib/bahasa'
-import { useBilahSusut } from '../../lib/bilahSusut'
 import { useGulirHalus } from '../../lib/gulirHalus'
 import { useJudulTab } from '../../lib/judulTab'
 import { aturMenuSamping, useMenuSamping } from '../../lib/menuSamping'
@@ -221,9 +220,6 @@ export default function KerangkaKerja({
   const { setelan } = useAksesibilitas()
   useGulirHalus(!setelan.diam)
   const samping = useKelasSamping('kerja')
-  // Kapsul bilah atas memanjang di puncak halaman dan menyusut selebar isi saat digulir; lihat index.css › bilah atas
-  // yang menyusut.
-  const bilah = useBilahSusut()
 
   return (
     // kelasAkar: setelan menu aksesibilitas; lihat index.css › menu aksesibilitas. samping.akar: lebar menu samping
@@ -280,13 +276,12 @@ export default function KerangkaKerja({
       {polos ? (
         <div className="min-h-screen">{children}</div>
       ) : (
-      <div className={'flex min-h-screen flex-col ' + kelasKolom} {...bilah}>
+      <div className={'flex min-h-screen flex-col ' + kelasKolom}>
         {/* ------------------------------ bilah atas ----------------------------- */}
-        <header className="kepala-kerja sticky top-0 z-20 print:hidden">
-          {/* max-w 1280px: lebar isi <main> (1320px) dikurangi padding 20px kiri dan kanan, jadi tepi kapsul segaris dengan
-              tepi kartu di setiap lebar layar. Dengan 1320px kapsul menjorok 20px di kedua sisi begitu kolom isi lebih dari
-              1360px, misalnya saat menu samping disembunyikan. */}
-          <div className="bilah-kerja mx-auto flex h-[56px] w-full max-w-[1280px] items-center gap-1.5 px-2 sm:h-[60px] sm:gap-3 sm:px-3.5">
+        <header className="kepala-kerja tepi-isi sticky top-0 z-20 print:hidden">
+          {/* tepi-isi: jarak samping yang sama dengan <main>, mengikuti lebar kolom isi, jadi tepi kapsul segaris dengan tepi
+              kartu di setiap lebar layar (index.css › lebar isi panel). */}
+          <div className="bilah-kerja flex h-[56px] w-full items-center gap-1.5 px-2 sm:h-[60px] sm:gap-3 sm:px-3.5">
             {kiriAtas}
             <div className="ml-auto flex items-center gap-1 sm:gap-2">{kananAtas}</div>
           </div>
@@ -295,7 +290,7 @@ export default function KerangkaKerja({
         {/* isi-zoom: "Ukuran tulisan" di menu aksesibilitas memperbesar isi halaman saja; bilah atas dan menu samping
             tetap, supaya kendalinya tidak terdorong keluar layar HP. */}
         <div className="isi-zoom flex flex-1 flex-col" style={a11y.gayaIsi}>
-          <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 pb-12 pt-3 sm:px-6 lg:px-5">
+          <main className="tepi-isi w-full flex-1 px-4 pb-12 pt-3 sm:px-6">
             {meta ? <div className="meta-maju mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">{meta}</div> : null}
 
             {/* Dikunci per jalur supaya animasi masuknya berjalan lagi setiap pindah menu. */}

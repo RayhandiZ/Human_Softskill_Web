@@ -360,53 +360,31 @@ body {
   }
 }
 
-/* ------------------------- bilah atas yang menyusut ------------------------- */
-/* Keempat panel, mulai 640px. useBilahSusut (src/lib/bilahSusut.js) menulis keadaannya (data-bilah) pada kolom isi,
-   pembungkus bilah atas dan <main>. Di puncak halaman kapsul bilah atas memanjang --bilah-lebih ke kiri dan ke kanan.
-   Begitu halaman digulir ia menyusut lagi selebar isi, segaris dengan tepi kartu. Kapsul yang memanjang tetap berjarak
-   paling sedikit 8px dari tepi kolom isi, jadi bila celahnya sempit ia memanjang lebih sedikit: 16px di tablet, dan 12px
-   di panel kerja saat menu samping tampil.
+/* ----------------------------- lebar isi panel ------------------------------ */
+/* Keempat panel, mulai 1024px. Bilah atas, <main>, dan isi footer memakai jarak samping yang sama (.tepi-isi), jadi tepinya
+   segaris. Jaraknya dihitung dari lebar kolom isi, yaitu layar dikurangi menu samping: isi melebar mengikuti layar dan saat
+   menu samping disembunyikan, dan jaraknya ikut tumbuh sedikit supaya isi tidak menempel ke tepi. Persen pada padding
+   mengacu ke lebar kolom, jadi ikut bergerak mulus bersama geseran menu.
 
-   Yang berubah hanya jarak samping pembungkus kapsul dan batas lebarnya. Isi kapsul bergeser bersama tepinya tanpa
-   meregang, dan tinggi bilah tetap, jadi isi halaman di bawahnya tidak ikut bergeser. Di HP tidak memanjang, karena
-   celahnya hanya 8 sampai 16px. */
-@media screen and (min-width: 640px) {
-  [data-bilah] {
-    --bilah-lebih: 24px;
+   Kolom 1250px (laptop 1536px, menu tampil): 20px. 1520px (menu disembunyikan): 56px. 1710px ke atas: 80px. Di monitor
+   sangat lebar isinya berhenti di --isi-maks dan berada di tengah. */
+@media (min-width: 1024px) {
+  :is(.panel-kerja, .panel-mahasiswa) {
+    --tepi-min: 20px;
+    --isi-maks: 2240px;
   }
-  [data-bilah='panjang'] > .kepala-kerja {
-    padding-left: 8px;
-    padding-right: 8px;
+  .panel-mahasiswa {
+    --tepi-min: 32px;
   }
-  [data-bilah='panjang'] > .kepala-kerja .bilah-kerja {
-    max-width: calc(1280px + 2 * var(--bilah-lebih));
-  }
-  /* Pembungkus kapsul panel mahasiswa: diam selebar 1344px dengan jarak samping 32px (MahasiswaLayout.jsx). */
-  [data-bilah='panjang'] > .bilah-kaca > div {
-    max-width: calc(1280px + 2 * var(--bilah-lebih) + 16px);
-    padding-left: 8px;
-    padding-right: 8px;
-  }
-}
-@media screen and (min-width: 640px) and (prefers-reduced-motion: no-preference) {
-  /* Hentikan animasi (a11y-diam) sudah mematikan transisi semua turunan akar panel, termasuk bilah ini. */
-  [data-bilah-gerak] > .kepala-kerja,
-  [data-bilah-gerak] > .bilah-kaca > div {
-    transition:
-      padding-left 450ms cubic-bezier(0.22, 1, 0.36, 1),
-      padding-right 450ms cubic-bezier(0.22, 1, 0.36, 1),
-      max-width 450ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  [data-bilah-gerak] > .kepala-kerja .bilah-kerja {
-    transition: max-width 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  :is(.panel-kerja, .panel-mahasiswa) .tepi-isi {
+    padding-inline: max(clamp(var(--tepi-min), 13% - 142px, 80px), (100% - var(--isi-maks)) / 2);
   }
 }
 
 /* ------------------------------ judul halaman ------------------------------ */
 /* Blok judul halaman (.judul-maju, sudah terpasang di JudulHalaman) dan teks kiri baris konteks panel kerja (.meta-maju)
-   menjorok sedikit ke dalam dari tepi kartu, mulai 640px, di keempat panel. Tetap di tempatnya saat bilah atas memanjang
-   atau menyusut. Tombol di kanan judul tetap di tepi kartu, dan judul di dalam kartu (kop Transkrip) tidak ikut. Di HP
-   tidak menjorok, karena jarak sampingnya hanya 16px. */
+   menjorok sedikit ke dalam dari tepi kartu, mulai 640px, di keempat panel. Tombol di kanan judul tetap di tepi kartu, dan
+   judul di dalam kartu (kop Transkrip) tidak ikut. Di HP tidak menjorok, karena jarak sampingnya hanya 16px. */
 @media screen and (min-width: 640px) {
   :is(.judul-maju, .meta-maju > :first-child) {
     padding-left: 16px;

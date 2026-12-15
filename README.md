@@ -715,19 +715,14 @@ tampilan; menu dan hak akses tetap ditentukan `DosenLayout`, `AdminLayout`, dan 
   - Transisinya hanya terpasang selama `.samping-bergeser`. Mengubah ukuran jendela atau kembali dari Tentang VIBE tidak
     menggeser apa pun. Saat kurangi gerak aktif atau *Hentikan animasi* menyala, menu langsung berpindah tanpa geseran.
   - Selama tersembunyi menu bersifat `inert`. Fokus papan ketik pindah ke tombol yang tetap terlihat.
-- Lebar isi 1320px dengan jarak samping 20px. Panel mahasiswa memakai 1344px dan 32px, jadi isinya sama lebar, 1280px.
-  Kapsul bilah atas selebar 1280px, yaitu lebar isi dikurangi jarak samping itu, jadi tepinya segaris dengan tepi kartu di
-  setiap lebar layar. Di bawah 1024px menu pindah ke laci.
-- **Bilah atas menyusut saat digulir**, di keempat panel mulai 640px (`useBilahSusut`, `src/lib/bilahSusut.js`; ukurannya
-  di `index.css` › bilah atas yang menyusut). Di puncak halaman kapsulnya memanjang 24px ke kiri dan ke kanan, tetapi tetap
-  berjarak paling sedikit 8px dari tepi kolom isi. Begitu halaman digulir lebih dari 12px, kapsulnya menyusut selebar isi
-  dalam 450ms. Tingginya tetap, jadi isi halaman tidak ikut bergeser. Transisi baru terpasang sesudah keadaan awal
-  tergambar, dan tidak ada saat kurangi gerak aktif atau *Hentikan animasi* menyala.
+- **Lebar isi mengikuti layar**, di keempat panel mulai 1024px (`.tepi-isi`, `index.css` › lebar isi panel). Yang diatur
+  jarak sampingnya, dihitung dari lebar kolom isi: paling sedikit 20px (panel mahasiswa 32px), 56px di laptop 1536px saat menu
+  samping disembunyikan, dan paling banyak 80px. Isi berhenti melebar di 2240px. Bilah atas, `<main>`, dan isi footer
+  memakai kelas yang sama, jadi tepinya segaris; jangan diberi `max-w` sendiri. Di bawah 1024px menu pindah ke laci.
 - **Judul halaman menjorok 16px** ke dalam dari tepi kartu, mulai 640px, di keempat panel (`index.css` › judul halaman).
   Yang menjorok blok judul (`judul-maju`, sudah terpasang di `JudulHalaman`) dan teks kiri baris konteks panel kerja
   (`meta-maju`). Tombol di kanan judul tetap di tepi kartu, dan judul di dalam kartu, seperti kop Transkrip, tidak ikut.
-  Judulnya diam saat bilah atas memanjang atau menyusut. Halaman baru dengan judul sendiri memberi blok judulnya kelas
-  `judul-maju`.
+  Halaman baru dengan judul sendiri memberi blok judulnya kelas `judul-maju`.
 - Judul tab peramban mengikuti halaman ("Nilai Mahasiswa · VIBE", `useJudulTab` di `src/lib/judulTab.js`).
 - `KartuAngka` tidak memuat delta atau panah tren, karena datanya keadaan saat ini tanpa pembanding.
 

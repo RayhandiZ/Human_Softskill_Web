@@ -25,7 +25,6 @@ import { useTeks } from '../../lib/bahasa'
 import { kunciSesi, useProfil } from '../../lib/profil'
 import { useTurPanel } from '../../lib/tur'
 import { useAksesibilitas } from '../../lib/aksesibilitas'
-import { useBilahSusut } from '../../lib/bilahSusut'
 import { useGulirHalus } from '../../lib/gulirHalus'
 import LoncengMahasiswa from './bagian/LoncengMahasiswa'
 import TurMahasiswa from './bagian/TurMahasiswa'
@@ -81,9 +80,6 @@ export default function MahasiswaLayout({ children }) {
   const { setelan } = useAksesibilitas()
   useGulirHalus(!setelan.diam)
   const samping = useKelasSamping('mahasiswa')
-  // Kapsul bilah atas memanjang di puncak halaman dan menyusut selebar isi saat digulir; lihat index.css › bilah atas
-  // yang menyusut.
-  const bilah = useBilahSusut()
   // Tur pengenalan: muncul sendiri sekali per akun di Beranda, dan bisa diulang dari tombol bantuan dan menu akun
   // (README.md › Tur panel mahasiswa). Sasarannya ditandai data-tur.
   const tur = useTurPanel(kunciSesi(user, student.nim), '/mahasiswa')
@@ -137,12 +133,12 @@ export default function MahasiswaLayout({ children }) {
           <KonteksMahasiswa.Provider value={student}>{children}</KonteksMahasiswa.Provider>
         </div>
       ) : (
-      <div className="flex min-h-screen flex-col" {...bilah}>
+      <div className="flex min-h-screen flex-col">
         {/* ------------------------------ bilah atas ----------------------------- */}
         <header className="bilah-kaca sticky top-0 z-20 print:hidden">
-          {/* Diam selebar isi: batas 1344px dan jarak samping 32px, sama dengan <main> dan isi footer, jadi tepi kapsul
-              segaris dengan tepi kartu. Di puncak halaman kapsulnya memanjang (index.css › bilah atas yang menyusut). */}
-          <div className="mx-auto w-full max-w-[1344px] px-4 pb-2 pt-2 sm:px-6 lg:px-8 lg:pt-4">
+          {/* tepi-isi: jarak samping yang sama dengan <main> dan isi footer, mengikuti lebar kolom isi, jadi tepi kapsul
+              segaris dengan tepi kartu (index.css › lebar isi panel). */}
+          <div className="tepi-isi w-full px-4 pb-2 pt-2 sm:px-6 lg:pt-4">
             <div className="bilah-utilitas flex h-14 items-center gap-1.5 px-2 sm:gap-3 sm:px-3.5">
               <PangkalAtas
                 laci={laci}
@@ -191,7 +187,7 @@ export default function MahasiswaLayout({ children }) {
         {/* isi-zoom: "Ukuran tulisan" di menu aksesibilitas memperbesar isi halaman dan footer saja; bilah atas dan
             menu samping tetap, supaya kendalinya tidak terdorong keluar layar HP. */}
         <div className="isi-zoom flex flex-1 flex-col" style={a11y.gayaIsi}>
-          <main className="mx-auto w-full max-w-[1344px] flex-1 px-4 pb-4 pt-2 sm:px-6 lg:px-8">
+          <main className="tepi-isi w-full flex-1 px-4 pb-4 pt-2 sm:px-6">
             <KonteksMahasiswa.Provider value={student}>
               {/* Dikunci per jalur supaya animasi masuknya berjalan lagi setiap pindah menu. */}
               <div key={jalurHalaman} className="animate-halaman">
@@ -201,7 +197,7 @@ export default function MahasiswaLayout({ children }) {
           </main>
 
           {/* Menempel di dasar kolom isi, selebar kolom. kelasIsi sama dengan <main>, jadi isi footer segaris dengan isi halaman. */}
-          <Footer pintasan={PINTASAN} kelasIsi="max-w-[1344px] px-5 sm:px-6 lg:px-8" tentang={TENTANG} />
+          <Footer pintasan={PINTASAN} kelasIsi="tepi-isi px-5 sm:px-6" tentang={TENTANG} />
         </div>
       </div>
       )}
