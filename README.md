@@ -704,6 +704,11 @@ tampilan; menu dan hak akses tetap ditentukan `DosenLayout`, `AdminLayout`, dan 
 - Warna tetap navy dan toska; jangan ditimpa di `.panel-kerja`.
 - Menu samping dan footer **menempel**, tidak melayang: menu samping setinggi layar di tepi kiri (272px, panel mahasiswa 264px),
   footer di dasar kolom isi. Panel admin dan Super Admin tidak memakai footer.
+- **Footer bersusun peta situs** (`kerangka/Footer.jsx`, panel mahasiswa dan dosen): di kiri kolom Pintasan (berikon),
+  Helpdesk, dan Kontak; garis tegak; lalu di kanan kapsul logo UMN, VIBE, dan PDP, nama unit, dan tombol kontak; hak cipta di
+  bawah garis. Susunannya dipilih dari lebar footer sendiri lewat container query (`index.css` › footer panel), karena lebar
+  itu juga berubah saat menu samping disembunyikan dan saat Ukuran tulisan memperbesar isi. Tulisan baris hak cipta berhenti
+  sebelum lajur tombol bantuan.
 - **Menu samping bisa disembunyikan** mulai 1024px, di keempat panel. Tombol garis tiga di sebelah logo menu samping
   menyembunyikannya. Tombol garis tiga di pangkal bilah atas, bersama logo VIBE, menampilkannya lagi. Pilihannya diingat
   peramban (`sk5c.menuSamping`, `src/lib/menuSamping.js`) dan berlaku di semua panel.

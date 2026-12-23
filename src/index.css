@@ -391,6 +391,122 @@ body {
   }
 }
 
+/* ------------------------------- footer panel ------------------------------- */
+/* Footer panel mahasiswa dan dosen (Footer.jsx), bersusun peta situs. Susunannya dipilih dari lebar footer sendiri
+   (container query), bukan lebar layar, karena lebar itu juga berubah saat menu samping disembunyikan dan saat Ukuran
+   tulisan memperbesar isi (zoom pada .isi-zoom).
+   - di bawah 730px: semuanya bertumpuk, merek sesudah kolom-kolomnya, pintasannya dua kolom kalau footer 300px ke atas;
+   - 730 sampai 989px: tiga kolom berjajar, merek mendatar di bawahnya (kapsul logo, nama unit, tombol kontak), rata kiri
+     supaya tombol kontak tidak berimpit dengan tombol bantuan di pojok kanan. Tiga kolom berjajar butuh footer selebar
+     725px (panel mahasiswa berbahasa Indonesia, yang terlebar);
+   - 990px ke atas: kolom Pintasan, Helpdesk, dan Kontak di kiri, garis tegak, lalu merek bertumpuk di kanan. Tanpa ada
+     yang terlipat, susunan ini butuh footer selebar 1029px; di bawah itu hanya kolom Helpdesk yang menyempit dan baris
+     alamatnya terlipat, supaya laptop 1280px dengan scrollbar (footer 991 sampai 999px) tetap memakai susunan ini. */
+.kaki-panel {
+  container-type: inline-size;
+}
+.kaki-susun {
+  display: grid;
+  row-gap: 32px;
+}
+.kaki-unit {
+  margin-top: 14px;
+}
+.kaki-saluran {
+  margin-top: 16px;
+}
+.kaki-garis {
+  display: none;
+}
+.kaki-kolom {
+  display: grid;
+  gap: 28px;
+}
+.kaki-pintasan {
+  display: grid;
+  grid-template-columns: max-content;
+  gap: 6px 40px;
+}
+/* Pintasan dua kolom hanya kalau footer bertumpuk masih cukup lebar. Dua kolom berikon butuh isi selebar 253px (footer
+   293px); HP dengan Ukuran tulisan 150% memberi footer 213 sampai 287px, jadi di sana daftarnya satu kolom. */
+@container (min-width: 300px) and (max-width: 729.98px) {
+  .kaki-pintasan {
+    grid-template-columns: repeat(2, max-content);
+  }
+}
+/* Tulisan hak cipta tidak boleh masuk ke lajur tombol bantuan, yang tetap di pojok kanan bawah dan menutupinya saat
+   halaman digulir sampai bawah. Di HP tombolnya 56px berjarak 20px dari tepi layar: 64px = 56 + 20 + jarak 8, dikurangi
+   jarak samping isi 20px (px-5). Ruang ini juga menjaga Ukuran tulisan 150%, saat baris pertamanya melebar. */
+.kaki-akhir {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 64px;
+}
+/* Garis fokus global (--brand-ink) tidak terlihat di atas navy; di kapsul logo yang putih tetap navy. */
+.kaki-panel :focus-visible {
+  outline-color: #5eead4;
+}
+.kaki-panel .kapsul-logo :focus-visible {
+  outline-color: #12508f;
+}
+@container (min-width: 640px) {
+  /* Hak cipta di kiri, nama perancang di kanan. Tulisan kanan berhenti 92px dari tepi kanan footer (tombol bantuan 56px
+     berjarak 24px dari tepi layar, ditambah jarak 12px), supaya tidak tertutup tombol itu saat halaman digulir sampai
+     bawah. 68px = 92px dikurangi jarak samping isi 24px (sm:px-6); mulai 1024px jarak sampingnya .tepi-isi. */
+  .kaki-akhir {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 24px;
+    padding-right: 68px;
+  }
+}
+@container (min-width: 730px) {
+  .kaki-kolom {
+    display: flex;
+    justify-content: space-between;
+    gap: 28px;
+  }
+  /* Kalau ruangnya kurang, hanya alamat Helpdesk yang terlipat; pintasan dan nomor telepon tetap satu baris. */
+  .kaki-kolom > :not(.kaki-alamat) {
+    flex-shrink: 0;
+  }
+}
+@container (min-width: 730px) and (max-width: 989.98px) {
+  .kaki-merek {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 24px;
+  }
+  .kaki-unit,
+  .kaki-saluran {
+    margin-top: 0;
+  }
+}
+@container (min-width: 990px) {
+  .kaki-susun {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 40px;
+  }
+  .kaki-garis {
+    display: block;
+    width: 1px;
+    background: rgb(255 255 255 / 0.2);
+  }
+}
+/* Rumus jarak samping .tepi-isi (lebar isi panel), dengan 100cqw = lebar footer = lebar kolom isi. */
+@media (min-width: 1024px) {
+  @container (min-width: 640px) {
+    :is(.panel-kerja, .panel-mahasiswa) .kaki-akhir {
+      padding-right: max(
+        0px,
+        92px - max(clamp(var(--tepi-min), 13cqw - 142px, 80px), (100cqw - var(--isi-maks)) / 2)
+      );
+    }
+  }
+}
+
 /* ------------------------- gerak panel Kemahasiswaan ------------------------ */
 /* Sedikit gerak supaya panel tidak terasa kaku, tanpa mengganggu kerja: semuanya pendek (paling lama 0,7 dtk),
    hanya transform dan opacity, sekali jalan saat sesuatu muncul atau ditekan, dan dilepas saat kurangi gerak aktif

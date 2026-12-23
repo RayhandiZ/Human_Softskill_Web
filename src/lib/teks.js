@@ -21,6 +21,7 @@ export const EN = {
   Pintasan: 'Shortcuts',
   // Sama di kedua bahasa (SAMA di scripts/bahasa.mjs), tetapi perlu entri supaya terjemah() tidak memperingatkan.
   Helpdesk: 'Helpdesk',
+  Kontak: 'Contact',
   'Kelas saya': 'My class',
   'Rujukan & catatan': 'Reference & logs',
   'Biro Kemahasiswaan & Humaniora': 'Student Affairs & Humanities Bureau',
